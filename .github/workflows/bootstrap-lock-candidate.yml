@@ -1,0 +1,33 @@
+name: Bootstrap lock candidate
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/USYD-T0063-next-bootstrap'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve candidate lock without scripts
+        run: |
+          corepack enable
+          pnpm --version
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+      - name: Emit generated lock for review
+        run: |
+          python3 - <<'PY'
+          import base64, pathlib, hashlib
+          data=pathlib.Path('pnpm-lock.yaml').read_bytes()
+          print('LOCK_SHA256:'+hashlib.sha256(data).hexdigest())
+          encoded=base64.b64encode(data).decode('ascii')
+          for i in range(0,len(encoded),2400):
+              print('LOCK_CHUNK:'+encoded[i:i+2400])
+          PY
