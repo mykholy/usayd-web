@@ -1,0 +1,7 @@
+# USYD-T0063 / USYD-81 — web foundation
+
+This is an unlaunched infrastructure scaffold, not UX-PUBLIC-001 or a completed marketing screen. The original screen inventory reserves / for the marketing page; replace the closed-registration response only when the actual screen is implemented and its gates permit exposure. No user data, API call, payment or guardian flow exists here. No approved domain or production deployment is assumed. The root is deliberately noindex until launch. Arabic default and basic parchment/night colors come from BRAND.md and tokens.json (delivery source blobs 41020ed734af4c6b330d23d5ae81b22cb0296f08 and b90887c5bf3757d86d90f5f2b76b6b45d5a9c81f). Complete fonts, full token system, EN locales, dark mode and visual screens belong to subsequent tasks. System fonts are used only in this non-launch scaffold.
+
+Use Node 22 and pinned pnpm 10.34.6. Run corepack enable, pnpm install --frozen-lockfile, pnpm lint, pnpm typecheck, pnpm test, pnpm build and pnpm e2e. Generate the lock using the pinned package manager and commit it before requesting final review. CI must fail if the lock is absent. Tests are not reported as passing until actual runner evidence exists.
+
+Server Components by default; client boundaries only for browser state and events. Server-only secrets must never use NEXT_PUBLIC_. Do not call proposed API operations or simulate success. Integrate the verified, versioned OpenAPI artifact in the contract consumer task. No database changes. Rollback: revert this PR. No deployment authorization.

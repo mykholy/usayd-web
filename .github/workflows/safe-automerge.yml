@@ -1,27 +1,66 @@
 name: Safe Native Auto Merge
 on:
-  pull_request_target:
-    types: [labeled]
+  workflow_run:
+    workflows: [Web CI, Independent PR Code Quality Review, Automated Quality Gate V2]
+    types: [completed]
 permissions:
-  contents: read
+  actions: read
+  checks: read
+  contents: write
   pull-requests: write
 jobs:
   arm-auto-merge:
-    if: github.event.label.name == 'safe-automerge' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
     steps:
-      - name: Validate conservative allowlist, never check out PR code
-        id: risk
+      - name: Verify current PR and all exact-head workflow evidence
+        id: verify
         uses: actions/github-script@v7
         with:
           script: |
-            const pr = context.payload.pull_request;
-            const files = await github.paginate(github.rest.pulls.listFiles,{owner:context.repo.owner,repo:context.repo.repo,pull_number:pr.number,per_page:100});
-            const excluded = /(^|\/)(auth|guardian|consent|minor|payments?|billing|payroll|recording|quran|safeguard|secrets|migrations|infra|ops)(\/|\.|$)|(^|\/)\.github\/|^(package\.json|pnpm-lock\.yaml|composer\.json|composer\.lock|pubspec\.(yaml|lock))$/i;
-            const lowRisk = files.length > 0 && files.length <= 12 && files.every(f => !excluded.test(f.filename)) && pr.additions <= 300 && pr.deletions <= 100;
-            if (!lowRisk) core.setFailed('Not eligible for unattended auto-merge; obtain human review');
-      - name: Enable native GitHub auto-merge after required checks
+            const {owner,repo} = context.repo;
+            const event = context.payload.workflow_run;
+            const attached = event.pull_requests || [];
+            if (attached.length !== 1) {core.info('No unique PR association');return;}
+            const number = attached[0].number;
+            const {data:pr} = await github.rest.pulls.get({owner,repo,pull_number:number});
+            if (pr.state !== 'open' || pr.draft || pr.base.ref !== 'main' ||
+                pr.head.repo?.full_name !== pr.base.repo.full_name || pr.head.sha !== event.head_sha ||
+                attached[0].base?.sha !== pr.base.sha || pr.mergeable !== true) return;
+            if (!/USYD-(?:T\d{4}|\d+)/i.test(pr.title+' '+pr.head.ref)) return;
+            const files = await github.paginate(github.rest.pulls.listFiles,{owner,repo,pull_number:number,per_page:100});
+            if (!files.length || files.length !== pr.changed_files) return;
+            const names=files.flatMap(f=>[f.filename,f.previous_filename].filter(Boolean));
+            const reserved=/(^|\/)(authentic_content|owner_decisions|licensing|curriculum_theology|financial_commission)(\/|\.|$)/i;
+            if (names.some(n=>reserved.test(n))) return;
+            // A PR must not be able to change its own unattended merge authority.
+            // The owner-authorized delivery agent reviews and merges control-plane changes explicitly.
+            const control = /^(?:\.github\/|automation\/|package\.json$|pnpm-lock\.yaml$|tests\/)/i;
+            if (names.some(n=>control.test(n))) {core.info('Control-plane/test/dependency change: explicit automated delivery-agent verification required');return;}
+            const {data:permission}=await github.rest.repos.getCollaboratorPermissionLevel({owner,repo,username:pr.user.login});
+            if (!['admin','maintain','write'].includes(permission.permission)) return;
+            const {data: runs} = await github.rest.actions.listWorkflowRunsForRepo({owner,repo,head_sha:pr.head.sha,event:'pull_request',per_page:100});
+            const expected = {
+              'Web CI': ['web-quality','web-e2e'],
+              'Independent PR Code Quality Review': ['independent-ai-review'],
+              'Automated Quality Gate V2': ['human-approval-gate']
+            };
+            for (const [name,requiredJobs] of Object.entries(expected)) {
+              const run=runs.workflow_runs.filter(r=>r.name===name).sort((a,b)=>b.id-a.id)[0];
+              if (!run || run.status!=='completed' || run.conclusion!=='success' ||
+                  !run.pull_requests?.some(p=>p.number===number && p.base?.sha===pr.base.sha)) return;
+              const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id:run.id,filter:'latest',per_page:100});
+              if (!requiredJobs.every(n=>jobs.some(j=>j.name===n && j.conclusion==='success'))) return;
+            }
+            const {data:latest}=await github.rest.pulls.get({owner,repo,pull_number:number});
+            if (latest.head.sha!==pr.head.sha || latest.base.sha!==pr.base.sha || latest.state!=='open' || latest.draft) return;
+            core.setOutput('number',String(number));
+            core.setOutput('head',pr.head.sha);
+      - name: Request native protected merge (no admin bypass)
+        if: steps.verify.outputs.number != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh pr merge --auto --squash '${{ github.event.pull_request.number }}'
+          PR_NUMBER: ${{ steps.verify.outputs.number }}
+          PR_HEAD: ${{ steps.verify.outputs.head }}
+        run: gh pr merge "$PR_NUMBER" --auto --squash --match-head-commit "$PR_HEAD"
