@@ -33,6 +33,12 @@ jobs:
             const names=files.flatMap(f=>[f.filename,f.previous_filename].filter(Boolean));
             const reserved=/(^|\/)(authentic_content|owner_decisions|licensing|curriculum_theology|financial_commission)(\/|\.|$)/i;
             if (names.some(n=>reserved.test(n))) return;
+            // A PR must not be able to change its own unattended merge authority.
+            // The owner-authorized delivery agent reviews and merges control-plane changes explicitly.
+            const control = /^(?:\.github\/|automation\/|package\.json$|pnpm-lock\.yaml$|tests\/)/i;
+            if (names.some(n=>control.test(n))) {core.info('Control-plane/test/dependency change: explicit automated delivery-agent verification required');return;}
+            const {data:permission}=await github.rest.repos.getCollaboratorPermissionLevel({owner,repo,username:pr.user.login});
+            if (!['admin','maintain','write'].includes(permission.permission)) return;
             const {data: runs} = await github.rest.actions.listWorkflowRunsForRepo({owner,repo,head_sha:pr.head.sha,event:'pull_request',per_page:100});
             const expected = {
               'Web CI': ['web-quality','web-e2e'],

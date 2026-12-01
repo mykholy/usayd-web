@@ -19,3 +19,5 @@ changes via a reviewed PR.
 Third-party GitHub Apps installed outside this workflow are controlled separately
 by repository/organization administrators; this policy does not change app
 installation permissions.
+
+The unattended merge workflow does not merge changes to its own control plane, dependency locks or tests. The delivery agent verifies those exact diffs and real CI explicitly, then requests a normal protected merge without a routine human reviewer. This prevents self-modifying checks from granting themselves merge authority.
