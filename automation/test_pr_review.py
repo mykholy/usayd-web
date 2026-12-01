@@ -56,6 +56,18 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual((code, data["status"]), (1, "BLOCK"))
         self.assertEqual(data["findings"][0]["severity"], "P0")
 
+    def test_secret_in_header_like_added_line(self):
+        self.write("README.md", "++ " + "gh" + "p_" + "x" * 36 + "\n")
+        code, data = self.run_review(self.commit())
+        self.assertEqual((code, data["status"]), (1, "BLOCK"))
+
+    def test_credential_cleanup(self):
+        self.write(".env.local", "EXAMPLE=1")
+        self.base = self.commit()
+        (self.root / ".env.local").unlink()
+        code, data = self.run_review(self.commit())
+        self.assertEqual((code, data["status"]), (0, "PASS"))
+
     def test_debug_tsx(self):
         self.write("src/app/page.tsx", "debugger;\n")
         code, data = self.run_review(self.commit())

@@ -63,21 +63,27 @@ def review(base, head):
     bounded = git("diff", "--no-ext-diff", "--no-renames", ancestor, head, "--", ".", ":!pnpm-lock.yaml")
     if len(bounded) > (250_000 if "package.json" in files else 65_000):
         raise ValueError("Reviewable diff exceeds limit; split the PR")
-    added = "\n".join(
-        line[1:] for line in diff.decode("utf-8").splitlines()
-        if line.startswith("+") and not line.startswith("+++ ")
-    )
+    added_lines = []
+    in_hunk = False
+    for line in diff.decode("utf-8").splitlines():
+        if line.startswith("diff --git "):
+            in_hunk = False
+        elif line.startswith("@@ "):
+            in_hunk = True
+        elif in_hunk and line.startswith("+"):
+            added_lines.append(line[1:])
+    added = "\n".join(added_lines)
     findings = []
     if secret(added):
         findings.append(finding("P0", "diff", "Potential credential in added lines",
                                 "Remove and rotate exposed credentials; use secret storage"))
     for path in files:
+        # Check exact commit content, not the runner's working tree.
+        if git("ls-tree", "-z", head, "--", path) == b"":
+            continue  # deletion is permitted for credential cleanup
         if CREDENTIAL_PATH.search(path) and not path.endswith(".env.example"):
             findings.append(finding("P0", path, "Credential-like file changed",
                                     "Remove credential files; use an example without values"))
-        # Check exact commit content, not the runner's working tree.
-        if git("ls-tree", "-z", head, "--", path) == b"":
-            continue  # deletion
         if path.endswith(".json"):
             try:
                 json.loads(git("show", head + ":" + path).decode("utf-8"))
@@ -105,7 +111,7 @@ def emit(status, files, findings, error=""):
         with open(summary, "a", encoding="utf-8") as stream:
             stream.write(f"\n### Local PR code quality review\n- Status: **{status}**\n"
                          f"- Findings: {len(findings)}\n- {payload['governance_note']}\n")
-    print(json.dumps(payload, ensure_ascii=False)[:8000])
+    print(json.dumps(payload, ensure_ascii=False))
     return 0 if status == "PASS" else 1
 
 
