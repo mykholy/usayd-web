@@ -6,9 +6,7 @@ service, despite retaining its existing job identifier for compatibility.
 No external API, model key, external-diff authorization variable, or write
 permission is used by this workflow. Its results are available in the job
 summary and logs. Only PASS exits zero; tests cover negative cases and exact
-commit selection. The separate Web CI and Human Approval Gate remain unchanged
-and must pass as required. Do not treat local checks as a human review or
-independent security signoff. No automatic merge is initiated by this review job.
+commit selection. The separate Web CI and Automated Quality Gate V2 must pass. On 2026-12-01 the owner authorized automated engineering review and merge without a routine human-review prerequisite. The former human-approval-gate job ID is retained for compatibility, but the job is explicitly automated. Native protected merge is requested by a separate trusted workflow only after exact-head/base CI, local-review and scope evidence. No admin bypass, fabricated approval or specialist release signoff. Legal, academic, content, financial and deployment decisions remain separate; reserved paths fail closed. Any repository ruleset requiring actual human approval still requires owner-side configuration changes.
 
 `BASE_SHA=<base commit> HEAD_SHA=<head commit> python automation/pr_review.py`
 runs the same local checks. Run `python -m unittest discover -s automation -p test_pr_review.py`
