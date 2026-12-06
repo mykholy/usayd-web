@@ -1,4 +1,4 @@
-// Server-only consumption boundary. No login, cookie mutation or browser token storage.
+// Server-only consumption boundaries. No login, cookie mutation or browser token storage.
 export type Locale = "ar" | "en";
 export type Profile = {id:string;name:string;email:string;locale:Locale;timezone:string;roles:string[];verification_status:string};
 export type RegionalPreferences = {locale:Locale;country_selected:string;timezone_id:string};
@@ -21,39 +21,54 @@ function origin(value:string):string {
   if ((url.protocol!=="https:"&&!(url.protocol==="http:"&&loopback))||url.username||url.password||url.pathname!=="/"||url.search||url.hash) throw new Error("Invalid API origin");
   return url.origin;
 }
-export function createReadClient(config:{origin:string;locale:Locale;fetcher?:typeof fetch;timeoutMs?:number}) {
+type ClientConfig = {origin:string;locale:Locale;fetcher?:typeof fetch;timeoutMs?:number};
+type FailureKind = "http"|"network"|"timeout"|"contract";
+
+export class ApiWriteError extends Error {
+  constructor(public readonly kind:FailureKind,public readonly status?:number,public readonly code?:string) {
+    super("Usayd API write failed");this.name="ApiWriteError";
+  }
+}
+
+function createTransport(config:ClientConfig) {
   if(typeof window!=="undefined") throw new Error("Server-side API client only");
   const base=origin(config.origin);
   const fetcher=config.fetcher??fetch;
   const timeout=config.timeoutMs??10000;
   if(!Number.isInteger(timeout)||timeout<1||timeout>30000) throw new Error("Invalid API timeout");
-  async function read<T>(path:string,guard:(v:unknown)=>v is T,token?:string):Promise<T> {
+  return async function request<T>(path:string,guard:(v:unknown)=>v is T,token?:string,write?:{body:string;key:string}):Promise<T> {
+    const Failure=write?ApiWriteError:ApiReadError;
     if(token!==undefined&&(!token||token.length>4096||!/^[!-~]+$/.test(token))) throw new Error("Invalid bearer token");
     const headers:Record<string,string>={Accept:"application/json","Accept-Language":config.locale};
     if(token!==undefined) headers.Authorization="Bearer "+token;
+    if(write){headers["Content-Type"]="application/json";headers["Idempotency-Key"]=write.key;}
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),timeout);
     try{
-      const response=await fetcher(base+path,{method:"GET",headers,cache:"no-store",redirect:"error",credentials:"omit",signal:controller.signal});
+      const response=await fetcher(base+path,{method:write?"PATCH":"GET",...(write?{body:write.body}:{}),headers,cache:"no-store",redirect:"error",credentials:"omit",signal:controller.signal});
       const type=response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
       if(!response.ok){
         let code:string|undefined;
         if(type==="application/problem+json") {
           try { const body:unknown=await response.json(); if(record(body)&&string(body.code)&&/^[A-Z][A-Z0-9_]{0,79}$/.test(body.code)) code=body.code; } catch { /* never expose raw error body */ }
         }
-        throw new ApiReadError("http",response.status,code);
+        throw new Failure("http",response.status,code);
       }
-      if(type!=="application/json") throw new ApiReadError("contract",response.status);
+      if(type!=="application/json"||(write&&response.status!==200)) throw new Failure("contract",response.status);
       let body:unknown;
-      try {body=await response.json();} catch {throw new ApiReadError("contract",response.status);}
-      if(!record(body)||!guard(body.data)) throw new ApiReadError("contract",response.status);
+      try {body=await response.json();} catch {throw new Failure("contract",response.status);}
+      if(!record(body)||!guard(body.data)) throw new Failure("contract",response.status);
       return body.data;
     }catch(error){
-      if(controller.signal.aborted) throw new ApiReadError("timeout");
-      if(error instanceof ApiReadError) throw error;
-      throw new ApiReadError("network");
+      if(controller.signal.aborted) throw new Failure("timeout");
+      if(error instanceof ApiReadError||error instanceof ApiWriteError) throw error;
+      throw new Failure("network");
     }finally{clearTimeout(timer);}
-  }
+  };
+}
+
+export function createReadClient(config:ClientConfig) {
+  const read=createTransport(config);
   return {
     profile(token:string){if(!token)throw new Error("Authentication required");return read("/api/v1/me",profile,token);},
     preferences(token:string){if(!token)throw new Error("Authentication required");return read("/api/v1/me/preferences",prefs,token);},
@@ -62,6 +77,41 @@ export function createReadClient(config:{origin:string;locale:Locale;fetcher?:ty
       if(input.search!==undefined){if(input.search.length>100)throw new Error("Search too long");query.set("search",input.search);}
       if(input.country!==undefined){if(!/^[A-Z]{2}$/.test(input.country))throw new Error("Invalid country");query.set("country",input.country);}
       return read("/api/v1/public/timezones"+(query.size?"?"+query.toString():""),(v):v is TimezoneInfo[]=>Array.isArray(v)&&v.every(zone));
+    },
+  };
+}
+
+export type RegionalUpdate =
+  | {locale:Locale;timezone_id?:string}
+  | {locale?:Locale;timezone_id:string};
+
+function regionalPayload(input:RegionalUpdate):string {
+  if(!record(input)||(Object.getPrototypeOf(input)!==Object.prototype&&Object.getPrototypeOf(input)!==null)) throw new Error("Invalid preferences update");
+  const keys=Reflect.ownKeys(input);
+  if(!keys.length||keys.some(key=>key!=="locale"&&key!=="timezone_id")) throw new Error("Unsupported preferences update");
+  const body:Partial<RegionalUpdate>={};
+  // Explicitly construct a fresh payload. Never forward caller-supplied account/country fields.
+  if(Object.hasOwn(input,"locale")){
+    if(!locale(input.locale)) throw new Error("Invalid locale");
+    body.locale=input.locale;
+  }
+  if(Object.hasOwn(input,"timezone_id")){
+    if(!string(input.timezone_id)||!input.timezone_id.length||input.timezone_id.length>64||!/^[A-Za-z0-9_+\/-]+$/.test(input.timezone_id)) throw new Error("Invalid timezone");
+    body.timezone_id=input.timezone_id;
+  }
+  return JSON.stringify(body);
+}
+
+// The caller owns the authenticated server-side session and stable key for each intent.
+// Never auto-retry a write; retry the same payload with the same key after uncertain delivery.
+export function createRegionalPreferencesClient(config:ClientConfig) {
+  const request=createTransport(config);
+  return {
+    update(token:string,input:RegionalUpdate,idempotencyKey:string):Promise<RegionalPreferences>{
+      if(!token)throw new Error("Authentication required");
+      if(typeof idempotencyKey!=="string"||!/^[!-~]{8,128}$/.test(idempotencyKey))throw new Error("Invalid idempotency key");
+      const body=regionalPayload(input);
+      return request("/api/v1/me/preferences",prefs,token,{body,key:idempotencyKey});
     },
   };
 }
