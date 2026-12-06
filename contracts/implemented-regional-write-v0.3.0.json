@@ -1,0 +1,268 @@
+{
+  "producer": "mykholy/usayd-api",
+  "commit": "ad5e63be13ae2e7eb5eaaada6add95d9a4356ee9",
+  "blob": "d3e0e4378a2e74a0708b539a22904c92407dee86",
+  "version": "0.3.0",
+  "operations": {
+    "/api/v1/me/preferences": {
+      "patch": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Update account language or display timezone",
+        "operationId": "patch__api_v1_me_preferences",
+        "description": "Partial update of locale and/or timezone_id only. Existing country, price book, currency and bookings unchanged. Other fields are not accepted in this increment. Idempotency-Key required; retry identical body with same key.",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "ar",
+                      "en"
+                    ]
+                  },
+                  "timezone_id": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "IANA timezone identifier"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Content-Language": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "ar",
+                    "en"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RegionalPreferences"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid idempotency key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency request in flight",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation or idempotency payload mismatch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "RegionalPreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "locale": {
+          "type": "string",
+          "enum": [
+            "ar",
+            "en"
+          ]
+        },
+        "country_selected": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "timezone_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "locale",
+        "country_selected",
+        "timezone_id"
+      ]
+    },
+    "Problem": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "errorCode": {
+          "type": "string"
+        },
+        "traceId": {
+          "type": "string"
+        },
+        "errors": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "invalidParams": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "retryAfter": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance"
+      ]
+    }
+  },
+  "parameters": {
+    "AcceptLanguage": {
+      "name": "Accept-Language",
+      "in": "header",
+      "required": false,
+      "schema": {
+        "type": "string",
+        "default": "ar"
+      },
+      "description": "Arabic (ar) or English (en), including regional variants."
+    }
+  },
+  "securitySchemes": {
+    "BearerAuth": {
+      "type": "http",
+      "scheme": "bearer"
+    },
+    "SessionCookie": {
+      "type": "apiKey",
+      "in": "cookie",
+      "name": "laravel_session",
+      "description": "Configured first-party Laravel session cookie; actual name may differ by deployment."
+    }
+  }
+}
