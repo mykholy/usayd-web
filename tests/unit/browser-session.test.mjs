@@ -29,12 +29,12 @@ test("login obtains CSRF first and never uses bearer headers, storage, redirects
   return json({data:{user:{...sample,internal:"not returned"},session_authenticated:true}});
  });
  const c=createBrowserSessionClient({locale:"ar"});
- assert.deepEqual(await c.login(sample.email,"synthetic-password"),sample);
+ assert.deepEqual(await c.login(sample.email,"fixture-pw"),sample);
  assert.equal(calls.length,2);
  assert.equal(calls[0][0],"https://academy.example.invalid/sanctum/csrf-cookie");
  assert.equal(calls[1][0],"https://academy.example.invalid/api/v1/auth/login");
  assert.equal(calls[1][1].headers["X-XSRF-TOKEN"],"fixture=");
- assert.deepEqual(JSON.parse(calls[1][1].body),{email:sample.email,password:"synthetic-password"});
+ assert.deepEqual(JSON.parse(calls[1][1].body),{email:sample.email,password:"fixture-pw"});
  for(const [,init] of calls){assert.equal(init.credentials,"same-origin");assert.equal(init.mode,"same-origin");assert.equal(init.redirect,"error");assert.equal(init.cache,"no-store");assert.equal(init.headers.Authorization,undefined);}
  }finally{cleanup();}
 });
