@@ -1,8 +1,9 @@
 import {test,expect} from "@playwright/test";
 import {readFileSync} from "node:fs";
 import ts from "typescript";
+import {resolve} from "node:path";
 
-const source=readFileSync(new URL("../../src/lib/api/browser-session.ts",import.meta.url),"utf8");
+const source=readFileSync(resolve(process.cwd(),"src/lib/api/browser-session.ts"),"utf8");
 const moduleSource=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const fixture={id:"fixture-1",name:"Fixture",email:"fixture@example.invalid",locale:"ar"};
 
