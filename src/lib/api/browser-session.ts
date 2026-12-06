@@ -11,8 +11,10 @@ const locale = (value:unknown):value is SessionLocale => value==="ar" || value==
 const user = (value:unknown):value is SessionUser => record(value) && text(value.id) && value.id.length>0
   && text(value.name) && text(value.email) && locale(value.locale);
 function profile(value:unknown):value is SessionProfile {
-  return user(value) && record(value) && text(value.timezone) && Array.isArray(value.roles)
-    && value.roles.every(text) && text(value.verification_status);
+  if(!record(value))return false;
+  const fields=value as Dict;
+  return user(value) && text(fields.timezone) && Array.isArray(fields.roles)
+    && fields.roles.every(text) && text(fields.verification_status);
 }
 function extractUser(value:SessionUser):SessionUser {
   return {id:value.id,name:value.name,email:value.email,locale:value.locale};
