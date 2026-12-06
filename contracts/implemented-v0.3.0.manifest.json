@@ -1,0 +1,15 @@
+{
+  "producer": "mykholy/usayd-api",
+  "commit": "ad5e63be13ae2e7eb5eaaada6add95d9a4356ee9",
+  "blob": "d3e0e4378a2e74a0708b539a22904c92407dee86",
+  "version": "0.3.0",
+  "sha256": "e2456841204da8b6158924aa0f840150fd6692e970602978ecf0aba9a3cda067",
+  "operation_count": 19,
+  "main_ci_run": 47687663668,
+  "main_ci_job": 146202775793,
+  "artifact_id": 16003482801,
+  "artifact_sha256": "84c741dcd0f50c9fdce423668ae61ffd88702046cf4163d3d41118da5165068e",
+  "artifact_expires_at": "2027-01-05T18:51:30Z",
+  "classification": "verified producer main CI build candidate; not a signed release or deployment approval",
+  "source_bytes": "exact Git blob; SHA256 independently pinned from producer main CI publication log"
+}
