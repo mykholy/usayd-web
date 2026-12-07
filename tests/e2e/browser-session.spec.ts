@@ -13,7 +13,8 @@ test("browser client bootstraps CSRF, uses HttpOnly session and logs out without
  const calls:string[]=[];
  await page.route("**/sanctum/csrf-cookie",async route=>{
    calls.push("csrf");
-   await context.addCookies([{name:"XSRF-TOKEN",value:"fixture%3D",url:baseURL},{name:"usayd_fixture_session",value:"fixture-cookie",url:baseURL,httpOnly:true}]);
+   await context.addCookies([{name:"XSRF-TOKEN",value:"fixture%3D",url:baseURL}]);
+   if(calls.length===1)await context.addCookies([{name:"usayd_fixture_session",value:"fixture-cookie",url:baseURL,httpOnly:true}]);
    await route.fulfill({status:204});
  });
  await page.route("**/api/v1/auth/login",async route=>{
@@ -28,11 +29,13 @@ test("browser client bootstraps CSRF, uses HttpOnly session and logs out without
  await page.route("**/api/v1/me",async route=>{
    calls.push("profile");
    expect(await route.request().headerValue("authorization")).toBeNull();
+   await context.clearCookies({name:"XSRF-TOKEN"});
    await route.fulfill({json:{data:{...fixture,roles:["learner"],timezone:"Africa/Cairo",verification_status:"verified"}}});
  });
  await page.route("**/api/v1/auth/logout",async route=>{
    calls.push("logout");
    expect(await route.request().headerValue("x-xsrf-token")).toBe("fixture=");
+   expect((await context.cookies()).some(c=>c.name==="usayd_fixture_session"&&c.httpOnly)).toBe(true);
    await context.clearCookies({name:"usayd_fixture_session"});
    await route.fulfill({json:{status:"success",message:"Logged out"}});
  });
@@ -55,6 +58,6 @@ test("browser client bootstraps CSRF, uses HttpOnly session and logs out without
  expect(result.visible).not.toContain("usayd_fixture_session");
  expect(result.local).toBe(0);
  expect(result.session).toBe(0);
- expect(calls).toEqual(["csrf","login","profile","logout"]);
+ expect(calls).toEqual(["csrf","login","profile","csrf","logout"]);
  expect((await context.cookies()).some(c=>c.name==="usayd_fixture_session")).toBe(false);
 });

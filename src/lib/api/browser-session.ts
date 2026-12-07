@@ -102,7 +102,13 @@ export function createBrowserSessionClient(options:Options) {
     },
     async logout():Promise<void>{
       return mutate(async()=>{
-        const token=readCsrfCookie(document.cookie);
+        let token:string;
+        try{token=readCsrfCookie(document.cookie);}
+        catch(error){
+          if(!(error instanceof SessionError)||error.kind!=="csrf")throw error;
+          await request("GET","/sanctum/csrf-cookie",204);
+          token=readCsrfCookie(document.cookie);
+        }
         const payload=await request("POST","/api/v1/auth/logout",200,{},token);
         if(!record(payload)||payload.status!=="success"||!text(payload.message))throw new SessionError("contract",200);
       });

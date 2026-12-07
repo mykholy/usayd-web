@@ -54,6 +54,27 @@ test("profile and logout only use fixed routes and return allowlisted data",asyn
  const c=createBrowserSessionClient({locale:"en"});assert.deepEqual(await c.profile(),{...sample,roles:["learner"],timezone:"Africa/Cairo",verification_status:"verified"});await c.logout();
  }finally{cleanup();}
 });
+test("logout restores missing CSRF once and refuses an ambiguous refreshed token",async()=>{
+ const csrf="https://academy.example.invalid/sanctum/csrf-cookie";
+ const logout="https://academy.example.invalid/api/v1/auth/logout";
+ for(const cookie of ["XSRF-TOKEN=restored%3D","XSRF-TOKEN=one; XSRF-TOKEN=two"]){
+  const calls=[];
+  try{browser(async(url,init)=>{
+   calls.push([url,init.method]);
+   if(url===csrf){globalThis.document.cookie=cookie;return new Response(null,{status:204});}
+   assert.equal(url,logout);assert.equal(init.headers["X-XSRF-TOKEN"],"restored=");
+   return json({status:"success",message:"Logged out"});
+  },"");
+  const c=createBrowserSessionClient({locale:"en"});
+  if(cookie.includes(";")){
+   await assert.rejects(c.logout(),e=>e.kind==="csrf");
+   assert.deepEqual(calls,[[csrf,"GET"]]);
+  }else{
+   await c.logout();assert.deepEqual(calls,[[csrf,"GET"],[logout,"POST"]]);
+  }
+  }finally{cleanup();}
+ }
+});
 test("401, 403, 419 and 429 remain distinguishable without response details or retries",async()=>{
  for(const status of [401,403,419,429,500]){
  let calls=0;try{browser(async()=>{calls++;return json({status,code:"UNAUTHORIZED",detail:"private"},status,"application/problem+json");});
