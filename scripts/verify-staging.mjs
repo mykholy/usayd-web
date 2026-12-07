@@ -1,0 +1,51 @@
+import { pathToFileURL } from "node:url";
+
+const origin = "https://usayd-web-staging.mavvix.com";
+const indexDisabled = (html) => /<meta\s+name="robots"\s+content="[^"]*\bnoindex\b[^"]*"\s*\/?>/i.test(html);
+const routes = [
+  ["/", "text/html", indexDisabled],
+  ["/programs", "text/html", indexDisabled],
+  ["/robots.txt", "text/plain", (s) => /^User-Agent:[ \t]*\*[ \t]*\r?\nDisallow:[ \t]*\/$/i.test(s.trim())],
+  ["/sitemap.xml", "application/xml", (s) => /^(?:<\?xml[^?]*\?>\s*)?<urlset\b[^>]*>\s*<\/urlset>$/i.test(s.trim())],
+];
+
+export async function verifyStaging({ expectedSha, request = fetch } = {}) {
+  if (expectedSha !== undefined && !/^[a-f0-9]{40}$/.test(expectedSha)) {
+    throw new Error("Expected a full 40-character commit SHA");
+  }
+  const results = await Promise.all(routes.map(async ([path, mime, verifyBody]) => {
+    try {
+      const response = await request(origin + path, {
+        redirect: "manual",
+        headers: { "Cache-Control": "no-cache" },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (response.status !== 200) return { path, ok: false, reason: `HTTP ${response.status}` };
+      const type = response.headers.get("content-type")?.split(";")[0].toLowerCase().trim();
+      if (type !== mime || !verifyBody(await response.text())) return { path, ok: false, reason: "unexpected content" };
+      if (expectedSha && mime === "text/html" && response.headers.get("x-usayd-revision") !== expectedSha) {
+        return { path, ok: false, reason: "release revision missing or mismatched" };
+      }
+      return { path, ok: true };
+    } catch {
+      return { path, ok: false, reason: "request failed" };
+    }
+  }));
+  return results;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const args = process.argv.slice(2);
+    if (args.length !== 0 && (args.length !== 2 || args[0] !== "--expected-sha")) {
+      throw new Error("Usage: node scripts/verify-staging.mjs [--expected-sha FULL_COMMIT_SHA]");
+    }
+    const results = await verifyStaging({ expectedSha: args[1] });
+    for (const { path, ok, reason } of results) console.log(ok ? `PASS ${path}` : `FAIL ${path}: ${reason}`);
+    if (!args.length) console.log("Smoke only. Deployed revision was not verified.");
+    if (!results.every(({ ok }) => ok)) process.exitCode = 1;
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 2;
+  }
+}
