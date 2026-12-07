@@ -5,6 +5,9 @@ const indexDisabled = (html) => /<meta\s+name="robots"\s+content="[^"]*\bnoindex
 const routes = [
   ["/", "text/html", indexDisabled],
   ["/programs", "text/html", indexDisabled],
+  ["/programs/quran-memorization", "text/html", indexDisabled],
+  ["/programs/tajweed", "text/html", indexDisabled],
+  ["/programs/arabic", "text/html", indexDisabled],
   ["/robots.txt", "text/plain", (s) => /^User-Agent:[ \t]*\*[ \t]*\r?\nDisallow:[ \t]*\/$/i.test(s.trim())],
   ["/sitemap.xml", "application/xml", (s) => /^(?:<\?xml[^?]*\?>\s*)?<urlset\b[^>]*>\s*<\/urlset>$/i.test(s.trim())],
 ];

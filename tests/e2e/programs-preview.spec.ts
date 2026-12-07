@@ -13,13 +13,14 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
    await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
    await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"البرامج":"Programs"})).toBeVisible();
    await expect(page.locator(".program-card")).toHaveCount(3);
+   for(const link of await page.locator(".program-detail-link").all())await expect(link).toHaveAccessibleName(locale==="ar"?/^تفاصيل المسار: .+/:/^Explore track: .+/);
    await expect(page.getByRole("heading",{name:locale==="ar"?"الكتالوج والحجز غير متاحين حاليًا.":"The catalogue and booking are not available yet."})).toBeVisible();
    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content",/noindex/);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
    const expected=width<=760?1:width<=1100?2:3;
    expect(await page.locator(".program-grid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(expected);
    for(const link of await page.getByRole("link").all()){
-    expect(await link.getAttribute("href")).toMatch(/^\/(programs)?$/);
+    expect(await link.getAttribute("href")).toMatch(/^\/(programs(?:\/(quran-memorization|tajweed|arabic))?)?$/);
     const bounds=await link.boundingBox();expect(bounds?.height??0).toBeGreaterThanOrEqual(44);
    }
    await page.addScriptTag({content:axe.source});
