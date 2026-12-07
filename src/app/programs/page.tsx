@@ -24,7 +24,7 @@ export default async function ProgramsPage(){
     <h2 id="planned-tracks" className="u-h2">{c.planned}</h2>
     <ul className="program-grid">{plannedPrograms(locale).map(track=><li key={track.key} className="program-card">
      <div className={"program-visual program-visual--"+track.key}><TrackArt kind={track.key}/><span className="program-number" aria-hidden="true">{track.number}</span></div>
-     <div className="program-card-content"><h3 className="u-h3">{track.title}</h3><p className="u-b">{track.description}</p><p className="program-focus"><span>{c.focus}</span>{track.focus}</p><Link className="u-btn s program-detail-link" href={"/programs/"+track.slug} aria-label={(locale==="ar"?"تفاصيل مسار ":"Explore ")+track.title}>{locale==="ar"?"تفاصيل المسار":"Explore track"}</Link></div>
+     <div className="program-card-content"><h3 className="u-h3">{track.title}</h3><p className="u-b">{track.description}</p><p className="program-focus"><span>{c.focus}</span>{track.focus}</p><Link className="u-btn s program-detail-link" href={"/programs/"+track.slug} aria-label={(locale==="ar"?"تفاصيل المسار: ":"Explore track: ")+track.title}>{locale==="ar"?"تفاصيل المسار":"Explore track"}</Link></div>
     </li>)}</ul>
    </section>
    <section className="program-availability" aria-labelledby="availability-title"><div><h2 className="u-h3" id="availability-title">{c.availability}</h2><p className="u-b">{c.note}</p></div><Link href="/" className="u-btn s">{c.back}</Link></section>
