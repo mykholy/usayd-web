@@ -31,3 +31,19 @@
 .usayd-public-shell .u-pub nav a{min-height:44px;display:inline-flex;align-items:center}
 @media(max-width:1100px){.program-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.program-hero,.program-grid{grid-template-columns:minmax(0,1fr)}.program-hero>.program-art{max-inline-size:260px}.program-availability a{inline-size:100%}}
+
+.program-detail-link{margin-block-start:8px;white-space:normal;text-align:center}
+.program-detail-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
+.program-timeline{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.program-timeline li{display:flex;align-items:flex-start;gap:16px;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--bg-raised)}
+.program-timeline li>div{display:grid;gap:6px;min-inline-size:0;overflow-wrap:anywhere}
+.program-timeline .u-b,.program-detail-summary .u-b{color:var(--tx2)}
+.program-timeline-number{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--bg-accent-soft);color:var(--tx-accent);font-weight:600}
+.program-detail-summary{display:grid;gap:16px;padding:clamp(20px,3vw,32px);background:var(--bg-subtle);border:1px solid var(--line-strong);border-radius:24px;min-inline-size:0}
+.program-detail-summary .program-focus{border:0;padding:0}
+.program-detail-summary .u-btn{white-space:normal;text-align:center}
+.program-related{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;padding:0}
+.program-related li{min-inline-size:0}
+.program-related a{display:flex;align-items:center;gap:16px;padding:12px;min-height:64px;border-radius:18px;border:1px solid var(--line);background:var(--bg-raised);color:var(--tx)!important;font-weight:600;overflow-wrap:anywhere}
+.program-related .program-art{flex:none;width:88px;height:auto;background:#17363B;color:#F0C25F;border-radius:10px}
+@media(max-width:760px){.program-detail-layout,.program-related{grid-template-columns:minmax(0,1fr)}}
