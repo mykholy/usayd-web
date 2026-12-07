@@ -31,7 +31,7 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
    createElement(BarChart,{title:ar?"الأعداد":"Counts",points:[{key:"one",label:ar?"عنصر":"Item",value:12}],locale})
   ));
   const css=["src/styles/usayd-primitives.css","src/styles/data-display.css"].map(p=>readFileSync(resolve(process.cwd(),p),"utf8")).join("\n");
-  await page.route("**/data-display-test-fixture",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="'+locale+'" dir="'+(ar?"rtl":"ltr")+'" data-theme="'+theme+'"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title><style>'+css+'</style></head><body class="u-root">'+html+'</body></html>'}));
+  await page.route("**/data-display-test-fixture",route=>route.fulfill({contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="'+locale+'" dir="'+(ar?"rtl":"ltr")+'" data-theme="'+theme+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title><style>'+css+'</style></head><body class="u-root">'+html+'</body></html>'}));
   await page.goto("/data-display-test-fixture");
   await expect(page.getByRole("table")).toBeVisible();
   await expect(page.getByRole("columnheader").first()).toBeAttached();
