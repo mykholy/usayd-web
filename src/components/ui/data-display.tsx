@@ -24,12 +24,20 @@ function safePath(path:string){
  if(!/^\/(?!\/)[A-Za-z0-9/_-]*$/.test(path))throw new Error("Invalid internal list path");
  return path;
 }
+function assertFilterKey(key:string){
+ if(!/^[a-z][a-z0-9_]{0,39}$/.test(key)||key==="page")throw new Error("Invalid categorical filter");
+}
+function assertFilterValue(value:string){
+ if(!/^[A-Za-z0-9_-]{1,80}$/.test(value))throw new Error("Invalid categorical filter");
+}
 export function pageHref(path:string,page:number,filters:Readonly<Record<string,string>>={}){
  if(!Number.isSafeInteger(page)||page<1)throw new Error("Invalid page");
  const query=new URLSearchParams();
  for(const [key,value] of Object.entries(filters)){
   // Only approved categorical filters supplied by the caller, never names, emails or free text.
-  if(!/^[a-z][a-z0-9_]{0,39}$/.test(key)||key==="page"||!/^[A-Za-z0-9_-]{1,80}$/.test(value))throw new Error("Invalid categorical filter");
+  assertFilterKey(key);
+  if(value==="")continue;
+  assertFilterValue(value);
   query.set(key,value);
  }
  query.set("page",String(page));return safePath(path)+"?"+query.toString();
@@ -44,8 +52,9 @@ export function Pagination({path,page,totalPages,filters,locale}:{path:string;pa
  </nav>;
 }
 export function CategoricalFilter({path,name,label,options,selected,locale}:{path:string;name:string;label:string;options:readonly {value:string;label:string}[];selected?:string;locale:Locale}){
- const action=safePath(path);for(const option of options)pageHref(action,1,{[name]:option.value});
- if(selected!==undefined&&!options.some(o=>o.value===selected))throw new Error("Unknown filter option");
+ const action=safePath(path);assertFilterKey(name);
+ for(const option of options)assertFilterValue(option.value);
+ if(selected!==undefined&&selected!==""&&!options.some(o=>o.value===selected))throw new Error("Unknown filter option");
  return <form className="u-filters" action={action} method="get"><label>{label} <select className="u-input" name={name} defaultValue={selected??""}><option value="">{locale==="ar"?"الكل":"All"}</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label><button className="u-btn s" type="submit">{copy[locale].filter}</button><a className="u-btn g" href={action}>{copy[locale].clear}</a></form>;
 }
 export function BarChart({title,points,locale,unit=""}:{title:string;points:readonly {key:string;label:string;value:number}[];locale:Locale;unit?:string}){

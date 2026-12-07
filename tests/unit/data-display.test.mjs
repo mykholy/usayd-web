@@ -43,6 +43,11 @@ test("filter uses native GET and rejects unknown option",()=>{
  const p={path:"/list",name:"status",label:"Status",options:[{value:"active",label:"Active"}],locale:"en"};
  const html=render(ui.CategoricalFilter,{...p,selected:"active"});
  assert.match(html,/method="get"/);assert.match(html,/name="status"/);assert.match(html,/selected=""/);
+ assert.match(render(ui.CategoricalFilter,{...p,selected:""}),/<option value="" selected="">All<\/option>/);
+ assert.equal(ui.pageHref("/list",2,{status:"",level:"beginner"}),"/list?level=beginner&page=2");
+ assert.throws(()=>ui.pageHref("/list",2,{page:""}));
+ assert.throws(()=>render(ui.CategoricalFilter,{...p,options:[{value:"",label:"Duplicate All"}]}));
+ assert.throws(()=>render(ui.CategoricalFilter,{...p,name:"page",options:[]}));
  assert.throws(()=>render(ui.CategoricalFilter,{...p,selected:"unknown"}));
 });
 test("chart has accessible text equivalents, zero and invalid boundaries",()=>{
