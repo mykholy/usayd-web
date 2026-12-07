@@ -27,9 +27,9 @@ export function PublicShell({ locale, children, links = [] }: ShellProps & { lin
   </div>;
 }
 
-export function AuthShell({ locale, children }: ShellProps) {
+export function AuthShell({ locale, children, brandContent }: ShellProps & { brandContent?: ReactNode }) {
   return <div className="usayd-auth-shell">
-    <aside className="u-auth-side"><span className="u-brand"><b>{names[locale].brand}</b></span></aside>
+    <aside className="u-auth-side"><span className="u-brand"><b>{names[locale].brand}</b></span>{brandContent}</aside>
     <main id="main" className="u-auth-main">{children}</main>
   </div>;
 }
