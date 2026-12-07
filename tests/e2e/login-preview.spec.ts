@@ -11,8 +11,10 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"تسجيل الدخول":"Sign in"})).toBeVisible();
   await expect(page.getByRole("status")).toContainText(locale==="ar"?"تسجيل الدخول غير متاح حاليًا.":"Sign in is currently unavailable.");
-  await expect(page.locator("input,textarea,[contenteditable=true]")).toHaveCount(0);
+  await expect(page.locator("input:not([type=hidden]),textarea,[contenteditable=true]")).toHaveCount(0);
   await expect(page.locator("form")).toHaveCount(2);
+  await expect(page.locator(".login-panel input,.login-panel form")).toHaveCount(0);
+  for(const field of await page.locator("input[type=hidden]").all())expect(await field.getAttribute("name")).toMatch(/^\$ACTION_/);
   await expect(page.getByRole("button",{name:locale==="ar"?"تسجيل الدخول":"Sign in",exact:true})).toBeDisabled();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content",/noindex/);
   for(const width of [320,390,768,1024,1440]){
@@ -32,7 +34,7 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
   }
   await page.getByRole("button",{name:locale==="ar"?"English":"العربية",exact:true}).click();
   await expect(page.locator("html")).toHaveAttribute("lang",locale==="ar"?"en":"ar");
-  await expect(page.locator("input,textarea,[contenteditable=true]")).toHaveCount(0);
+  await expect(page.locator("input:not([type=hidden]),textarea,[contenteditable=true]")).toHaveCount(0);
   await page.getByRole("link",{name:locale==="ar"?"Explore planned programs":"استكشف البرامج المخطّط لها"}).click();
   await expect(page).toHaveURL(/\/programs$/);
  });
