@@ -24,17 +24,20 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
   const rows=[{id:"one",name:ar?"عنصر تجريبي":"Fixture item",count:12}];
   const columns=[{key:"name",label:ar?"الاسم":"Name",render:(r:typeof rows[number])=>r.name},{key:"count",label:ar?"العدد":"Count",numeric:true,render:(r:typeof rows[number])=>r.count}];
   const html=renderToStaticMarkup(createElement("main",null,
+   createElement("h1",{className:"u-h1"},ar?"السجلات":"Records"),
    createElement(DataTable<typeof rows[number]>,{caption:ar?"السجلات":"Records",columns,state:{kind:"ready",rows},rowKey:r=>r.id,locale}),
    createElement(Pagination,{path:"/list",page:1,totalPages:2,locale}),
    createElement(CategoricalFilter,{path:"/list",name:"status",label:ar?"الحالة":"Status",options:[{value:"active",label:ar?"نشط":"Active"}],locale}),
    createElement(BarChart,{title:ar?"الأعداد":"Counts",points:[{key:"one",label:ar?"عنصر":"Item",value:12}],locale})
   ));
   const css=["src/styles/usayd-primitives.css","src/styles/data-display.css"].map(p=>readFileSync(resolve(process.cwd(),p),"utf8")).join("\n");
-  await page.setContent('<!doctype html><html lang="'+locale+'" dir="'+(ar?"rtl":"ltr")+'" data-theme="'+theme+'"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title><style>'+css+'</style></head><body class="u-root">'+html+'</body></html>');
+  await page.route("**/data-display-test-fixture",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="'+locale+'" dir="'+(ar?"rtl":"ltr")+'" data-theme="'+theme+'"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title><style>'+css+'</style></head><body class="u-root">'+html+'</body></html>'}));
+  await page.goto("/data-display-test-fixture");
   await expect(page.getByRole("table")).toBeVisible();
   await expect(page.getByRole("columnheader").first()).toBeAttached();
   await expect(page.getByRole("cell").first()).toBeVisible();
   const mobile=(page.viewportSize()?.width??0)<=760;
+  expect(await page.evaluate(()=>matchMedia("(max-width:760px)").matches)).toBe(mobile);
   expect(await page.locator("td").first().evaluate(el=>getComputedStyle(el).display)).toBe(mobile?"flex":"table-cell");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   await expect(page.getByRole("button",{name:ar?"السابق":"Previous"})).toBeDisabled();
