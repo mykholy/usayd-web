@@ -1,10 +1,22 @@
 import {test,expect} from "@playwright/test";
-import {readFileSync} from "node:fs";
-import {resolve} from "node:path";
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
+import {resolve,join} from "node:path";
+import {createRequire} from "node:module";
+import ts from "typescript";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import axe from "axe-core";
-import {DataTable,Pagination,CategoricalFilter,BarChart} from "../../src/components/ui/data-display";
+// Playwright transforms JSX imports into component references. Compile the actual
+// source outside its transformer, then render the real React elements.
+const dir=mkdtempSync(join(process.cwd(),".data-display-e2e-"));
+const modulePath=join(dir,"data-display.cjs");
+let ui:typeof import("../../src/components/ui/data-display");
+try{
+ const source=readFileSync(resolve(process.cwd(),"src/components/ui/data-display.tsx"),"utf8");
+ writeFileSync(modulePath,ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText);
+ ui=createRequire(modulePath)(modulePath) as typeof import("../../src/components/ui/data-display");
+}finally{rmSync(dir,{recursive:true,force:true});}
+const {DataTable,Pagination,CategoricalFilter,BarChart}=ui;
 
 for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as const){
  test("data display fixture "+locale+" "+theme,async({page})=>{
