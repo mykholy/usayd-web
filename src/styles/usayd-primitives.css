@@ -236,3 +236,16 @@ textarea.u-input{resize:block}
 .u-btn-spinner{display:inline-block;inline-size:1em;block-size:1em;flex:none;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:usayd-button-spin .8s linear infinite}
 @keyframes usayd-button-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.u-btn-spinner{animation:none}}
+
+/* Native radio cards — canonical selected outline, logical layout and real keyboard focus. */
+.u-radio-field{border:0;padding:0;margin:0;min-inline-size:0;display:grid;gap:8px}
+.u-radio-field legend{font-weight:600;padding:0;margin-block-end:8px}
+.u-radio-field .req{color:var(--err)}
+.u-radio-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px}
+.u-card.u-radio-card{display:flex;flex-direction:row;align-items:flex-start;gap:12px;padding:16px;min-block-size:64px;border:1px solid var(--line-strong);border-radius:14px;box-shadow:none;cursor:pointer}
+.u-radio-card input{inline-size:20px;block-size:20px;flex:none;margin:2px 0 0;accent-color:var(--act)}
+.u-radio-copy{display:grid;gap:4px;min-inline-size:0;overflow-wrap:anywhere}
+.u-card.u-radio-card:has(input:checked){border-color:var(--tx-accent);box-shadow:inset 0 0 0 1px var(--tx-accent);background:var(--bg-accent-soft)}
+.u-card.u-radio-card:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.u-card.u-radio-card:has(input:disabled){cursor:not-allowed;background:var(--bg-sunken);color:var(--tx2);box-shadow:none}
+@media(prefers-reduced-motion:reduce){.u-radio-card{transition:none!important;transform:none!important}}
