@@ -3,3 +3,6 @@ Canonical CSS source: delivery blob f01f1f7f823ce49c5fe34e54ac4cc1fee179a094. Co
 
 ## Accessible form primitives increment (2026-12-08)
 USYD-109: canonical native select and textarea variants, shared field metadata/label/hint/error wiring, unique description ID references, caller-provided aria-invalid retained unless an explicit inline error takes precedence, and decorative busy button spinner respecting reduced motion. No new live form or credential collection. Native browser controls preserve required/disabled/read-only/default-value behavior. New server-rendered regression tests cover shared semantics, external validation, native defaults and busy state. Full screen usage and browser acceptance remain separate.
+
+## Native radio cards (2026-12-08)
+Canonical COMPONENTS.md Radio cards: native radio selection, shared group name, fieldset/legend, 2px selected outline, accessible per-option title/description, optional required/error/disabled states, no implicit default. Native keyboard navigation and form submission; RTL logical layout and reduced motion. Browser fixture renders the actual React component and CSS without adding a production route. No booking, payment, guardian consent or profile mutation is activated. Full screen integration remains separate.
