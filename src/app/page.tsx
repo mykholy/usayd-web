@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {PublicShell} from "@/components/layout/shells";
+import {TrackArt} from "@/components/publication/track-art";
 import {plannedPrograms} from "@/lib/publication/planned-programs";
 import {Card,Button} from "@/components/ui/primitives";
 import {messages} from "@/lib/preferences/display";
@@ -15,6 +16,11 @@ const copy={
   programs:"البرامج التي نعمل على تجهيزها",
   journey:"كيف نخطط لتجربة التعلّم؟",
   steps:["تحديد المستوى والهدف","اختيار برنامج مناسب","المتابعة مع المعلم"],
+  sectionIntro:"ثلاثة مسارات تعليمية، لكل منها هدف واضح.",
+  detail:"تفاصيل المسار",
+  stepDetails:["نخطط لتقييم احتياجات المتعلم وتحديد نقطة البداية.","نجهز مسارات مختلفة للحفظ والتلاوة واللغة العربية.","نعمل على تجهيز متابعة التعلّم والمراجعة مع المعلم."],
+  faq:"الأسئلة الشائعة",
+  questions:[["هل يمكن التسجيل الآن؟","التسجيل والحجز غير متاحين حاليًا."],["ما المسارات المخطّط لها؟","حفظ القرآن الكريم، وتصحيح التلاوة والتجويد، وتعليم اللغة العربية."],["هل تم نشر الباقات والأسعار؟","لم تُنشر الباقات والأسعار بعد. ستظهر بعد اعتماد الكتالوج."]],
   note:"هذه نبذة عن البرامج المخطط لها. الحجز والاشتراك واختيار المعلم غير متاحين الآن.",
  },
  en:{
@@ -24,6 +30,11 @@ const copy={
   programs:"Programs we are preparing",
   journey:"How we plan the learning experience",
   steps:["Identify your level and goals","Choose a suitable program","Follow up with a teacher"],
+  sectionIntro:"Three planned learning tracks, each with a clear purpose.",
+  detail:"Explore track",
+  stepDetails:["We plan to assess learning needs and identify a starting point.","We are preparing distinct tracks for memorization, recitation and Arabic.","We are preparing teacher-led review and progress follow-up."],
+  faq:"Frequently asked questions",
+  questions:[["Can I enroll now?","Enrollment and booking are currently unavailable."],["Which tracks are planned?","Quran memorization, recitation and Tajweed, and Arabic language."],["Have packages and prices been published?","Packages and prices are not published yet. They will appear after catalogue approval."]],
   note:"This is an overview of planned programs. Booking, enrollment and teacher selection are not available yet.",
  }
 } as const;
@@ -38,6 +49,7 @@ export default async function Home(){
     <h1 id="academy-title" className="u-h1">{text.title}</h1>
     <p className="prelaunch-headline">{content.headline}</p>
     <p className="u-b">{content.description}</p>
+    <div className="prelaunch-hero-actions"><Link href="/programs" className="u-btn a lg">{locale==="ar"?"استكشف المسارات المخطط لها":"Explore planned tracks"}</Link></div>
     <p className="prelaunch-status">{text.closed}</p>
    </div>
    <svg className="prelaunch-art" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
@@ -53,7 +65,23 @@ export default async function Home(){
    <form action={setLocale} className="u-col"><p className="u-t" id="language-label">{text.language}</p><div className="u-row preference-options" role="group" aria-labelledby="language-label"><Button type="submit" name="locale" value="ar" lang="ar" aria-pressed={locale==="ar"} variant={locale==="ar"?"primary":"secondary"}>العربية</Button><Button type="submit" name="locale" value="en" lang="en" aria-pressed={locale==="en"} variant={locale==="en"?"primary":"secondary"}>English</Button></div></form>
    <form action={setTheme} className="u-col"><p className="u-t" id="theme-label">{text.theme}</p><div className="u-row preference-options" role="group" aria-labelledby="theme-label">{(["auto","light","dark"] as const).map(value=><Button key={value} type="submit" name="theme" value={value} aria-pressed={theme===value} variant={theme===value?"primary":"secondary"}>{text[value]}</Button>)}</div></form>
   </Card>
-  <section className="prelaunch-section" aria-labelledby="planned-programs"><h2 id="planned-programs" className="u-h2">{content.programs}</h2><ul className="prelaunch-programs">{plannedPrograms(locale).map((track,i)=><li key={track.key}><span className="prelaunch-number" aria-hidden="true">{String(i+1).padStart(2,"0")}</span><h3 className="u-t">{track.title}</h3><p className="u-b">{track.description}</p></li>)}</ul><div><Link href="/programs" className="u-btn p">{locale==="ar"?"استكشف المسارات المخطط لها":"Explore planned tracks"}</Link></div></section>
-  <section className="prelaunch-section" aria-labelledby="planned-journey"><h2 id="planned-journey" className="u-h2">{content.journey}</h2><ol className="prelaunch-steps">{content.steps.map(step=><li key={step}>{step}</li>)}</ol><p className="u-b">{content.note}</p><div><Link href="/login" className="u-btn s">{locale==="ar"?"تسجيل الدخول — غير متاح حاليًا":"Sign in — currently unavailable"}</Link></div></section>
+  <section className="prelaunch-section" aria-labelledby="planned-programs">
+   <div className="prelaunch-section-heading"><h2 id="planned-programs" className="u-h2">{content.programs}</h2><p className="u-b">{content.sectionIntro}</p></div>
+   <ul className="prelaunch-programs">{plannedPrograms(locale).map(track=><li key={track.key}>
+    <div className={"prelaunch-track-art prelaunch-track-art--"+track.key}><TrackArt kind={track.key}/><span className="prelaunch-number" aria-hidden="true">{track.number}</span></div>
+    <div className="prelaunch-track-copy"><h3 className="u-h3">{track.title}</h3><p className="u-b">{track.description}</p><Link className="u-btn s prelaunch-track-link" href={"/programs/"+track.slug} aria-label={content.detail+": "+track.title}>{content.detail}</Link></div>
+   </li>)}</ul>
+  </section>
+  <section className="prelaunch-section prelaunch-journey" aria-labelledby="planned-journey">
+   <h2 id="planned-journey" className="u-h2">{content.journey}</h2>
+   <ol className="prelaunch-steps">{content.steps.map((step,i)=><li key={step}><span aria-hidden="true" className="prelaunch-step-index">{String(i+1).padStart(2,"0")}</span><h3 className="u-h3">{step}</h3><p className="u-b">{content.stepDetails[i]}</p></li>)}</ol>
+   <p className="u-b">{content.note}</p>
+  </section>
+  <section className="prelaunch-section" aria-labelledby="prelaunch-faq"><h2 className="u-h2" id="prelaunch-faq">{content.faq}</h2>
+   <div className="prelaunch-faq">{content.questions.map(([question,answer])=><details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
+  </section>
+  <section className="prelaunch-final" aria-label={locale==="ar"?"حالة الدخول":"Sign-in availability"}>
+   <p className="u-b">{content.note}</p><Link href="/login" className="u-btn s">{locale==="ar"?"تسجيل الدخول — غير متاح حاليًا":"Sign in — currently unavailable"}</Link>
+  </section>
  </PublicShell>;
 }
