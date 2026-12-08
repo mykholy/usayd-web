@@ -1,10 +1,21 @@
 import {test,expect} from "@playwright/test";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {readFileSync} from "node:fs";
-import {resolve} from "node:path";
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
+import {resolve,join} from "node:path";
+import {createRequire} from "node:module";
+import ts from "typescript";
 import axe from "axe-core";
-import {RadioCardGroup} from "../../src/components/ui/primitives";
+// Compile the real component with React's JSX runtime, not Playwright's fixture transformer.
+const dir=mkdtempSync(join(process.cwd(),".radio-cards-e2e-"));
+const modulePath=join(dir,"primitives.cjs");
+let ui:typeof import("../../src/components/ui/primitives");
+try{
+ const source=readFileSync(resolve(process.cwd(),"src/components/ui/primitives.tsx"),"utf8");
+ writeFileSync(modulePath,ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText);
+ ui=createRequire(modulePath)(modulePath) as typeof import("../../src/components/ui/primitives");
+}finally{rmSync(dir,{recursive:true,force:true});}
+const {RadioCardGroup}=ui;
 
 for(const locale of ["ar","en"] as const) for(const theme of ["light","dark"] as const) {
  test(`native radio cards ${locale} ${theme}`,async({page})=>{
@@ -13,7 +24,7 @@ for(const locale of ["ar","en"] as const) for(const theme of ["light","dark"] as
   const options=[{value:"auto",title:labels[0],description:ar?"حسب الجهاز":"Follow device"},{value:"light",title:labels[1]},{value:"dark",title:labels[2],disabled:true}];
   const markup=renderToStaticMarkup(createElement(RadioCardGroup,{name:"appearance",label:ar?"المظهر":"Appearance",options,required:true}));
   const css=readFileSync(resolve(process.cwd(),"src/styles/usayd-primitives.css"),"utf8");
-  await page.setContent(`<!doctype html><html lang="${locale}" dir="${ar?"rtl":"ltr"}" data-theme="${theme}"><head><title>Radio cards fixture</title><style>${css}</style></head><body class="u-root"><main><form>${markup}</form></main></body></html>`);
+  await page.setContent(`<!doctype html><html lang="${locale}" dir="${ar?"rtl":"ltr"}" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Radio cards fixture</title><style>${css}</style></head><body class="u-root"><main><form>${markup}</form></main></body></html>`);
   for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:900});
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
