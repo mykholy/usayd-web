@@ -45,11 +45,25 @@ export function validateForm<S extends Schema>(schema:S,form:FormData,locale:For
 }
 export function focusFirstInvalid(form:HTMLFormElement):boolean {
   for(const field of Array.from(form.elements)) {
-    if(field instanceof HTMLElement && field.getAttribute("aria-invalid")==="true"
-      && !field.matches(":disabled, [hidden]") && field.getClientRects().length>0) {
+    if(field instanceof HTMLElement && field.matches("input, select, textarea")
+      && field.getAttribute("aria-invalid")==="true"
+      && !field.matches(":disabled, input[type=hidden]")
+      && !field.closest('[hidden], [inert], [aria-hidden="true"]')
+      && field.getClientRects().length>0
+      && field.ownerDocument.defaultView?.getComputedStyle(field).visibility==="visible") {
       field.focus();
-      if(document.activeElement===field) return true;
+      if(field.ownerDocument.activeElement===field) return true;
     }
   }
   return false;
+}
+
+export function focusFormError(form:HTMLFormElement,summary:HTMLElement|null):boolean {
+  if(focusFirstInvalid(form)) return true;
+  if(!summary || !form.contains(summary)
+    || summary.closest('[hidden], [inert], [aria-hidden="true"]')
+    || !summary.getClientRects().length
+    || summary.ownerDocument.defaultView?.getComputedStyle(summary).visibility!=="visible") return false;
+  summary.focus();
+  return summary.ownerDocument.activeElement===summary;
 }
