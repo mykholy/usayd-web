@@ -29,6 +29,31 @@ function BrandMark(){
   </svg>;
 }
 
+const footerCopy = {
+  ar: { description: "مساحة تعليمية نعمل على تجهيزها لحفظ القرآن والتلاوة وتعلّم العربية.", navigation: "روابط الموقع", status: "المنصة قيد التجهيز", note: "الحجز والاشتراك غير متاحين حاليًا." },
+  en: { description: "A learning space we are preparing for Quran memorization, recitation and Arabic.", navigation: "Footer navigation", status: "Platform in preparation", note: "Booking and enrollment are currently unavailable." },
+} as const;
+
+function PublicFooter({ locale, links }: { locale: Locale; links: readonly NavItem[] }) {
+  const copy = footerCopy[locale];
+  return <footer className="u-foot usayd-public-footer">
+    <div className="usayd-footer-grid">
+      <div className="usayd-footer-intro">
+        <Link href="/" className="u-brand usayd-footer-brand"><BrandMark/><b>{names[locale].brand}</b></Link>
+        <p>{copy.description}</p>
+      </div>
+      {links.length > 0 && <nav aria-label={copy.navigation} className="usayd-footer-nav">
+        <p className="usayd-footer-label">{copy.navigation}</p>
+        <ul>{links.map(({ href, label }) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
+      </nav>}
+      <div className="usayd-footer-status">
+        <p className="usayd-footer-label"><span className="usayd-footer-dot" aria-hidden="true"/>{copy.status}</p>
+        <p>{copy.note}</p>
+      </div>
+    </div>
+  </footer>;
+}
+
 export function PublicShell({ locale, children, links = [], preferences, mainClassName = "" }: ShellProps & {
   links?: readonly NavItem[]; preferences?: ReactNode; mainClassName?: string;
 }) {
@@ -43,7 +68,7 @@ export function PublicShell({ locale, children, links = [], preferences, mainCla
       {preferences}
     </header>
     <main className={["u-content",mainClassName].filter(Boolean).join(" ")} id="main">{children}</main>
-    <footer className="u-foot usayd-public-footer"><span className="u-brand"><BrandMark/><b>{names[locale].brand}</b></span></footer>
+    <PublicFooter locale={locale} links={safe}/>
   </div>;
 }
 
