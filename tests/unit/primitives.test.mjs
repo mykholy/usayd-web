@@ -50,3 +50,18 @@ test("busy spinner is decorative and segmented controls retain caller class",()=
  assert.doesNotMatch(render(ui.Button,{},"Continue"),/u-btn-spinner/);
  assert.match(render(ui.SegmentedOption,{selected:true,className:"custom"},"View"),/class="on custom"/);
 });
+
+const radioOptions=[{value:"auto",title:"Auto",description:"Follow device"},{value:"light",title:"Light"},{value:"dark",title:"Dark",disabled:true}];
+test("native radio cards use one group, explicit choice and localized error association",()=>{
+ const html=render(ui.RadioCardGroup,{name:"appearance",label:"Appearance",options:radioOptions,required:true,hint:"Choose one",error:"Required"});
+ assert.match(html,/<fieldset/);assert.match(html,/role="radiogroup"/);assert.match(html,/aria-required="true"/);assert.match(html,/role="alert"/);
+ assert.equal((html.match(/type="radio"/g)||[]).length,3);assert.equal((html.match(/name="appearance"/g)||[]).length,3);assert.doesNotMatch(html,/checked=""/);
+ assert.match(html,/Follow device/);assert.match(html,/aria-describedby=/);
+});
+test("radio card group honors only enabled explicit default values",()=>{
+ for(const [value,count] of [["auto",1],["dark",0],["unknown",0]]){
+  const html=render(ui.RadioCardGroup,{name:"appearance",label:"Appearance",options:radioOptions,defaultValue:value});
+  assert.equal((html.match(/checked=""/g)||[]).length,count);
+ }
+ assert.doesNotMatch(render(ui.RadioCardGroup,{name:"appearance",label:"Appearance",options:radioOptions,defaultValue:"auto",disabled:true}),/checked=""/);
+});

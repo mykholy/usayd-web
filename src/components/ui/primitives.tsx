@@ -63,6 +63,41 @@ export function Checkbox({label,id:providedId,...props}: Omit<InputHTMLAttribute
   const id=providedId??generated;
   return <label htmlFor={id} className="u-check"><input {...props} id={id} type="checkbox"/><span>{label}</span></label>;
 }
+type RadioCardChoice<Value extends string> = {
+  value:Value;title:string;description?:string;disabled?:boolean;
+};
+type RadioCardGroupProps<Value extends string> = {
+  name:string;label:string;options:readonly RadioCardChoice<Value>[];
+  defaultValue?:Value;required?:boolean;disabled?:boolean;hint?:string;error?:string;
+};
+
+// Native radios own selection, focus, keyboard navigation and successful form values.
+// No optimistic state, implicit selection, or domain-specific consent is inferred.
+export function RadioCardGroup<Value extends string>({name,label,options,defaultValue,required=false,disabled=false,hint,error}:RadioCardGroupProps<Value>) {
+  const id=useId();
+  const described=[hint?id+"-hint":null,error?id+"-error":null].filter(Boolean).join(" ")||undefined;
+  return <fieldset className="u-radio-field" disabled={disabled}>
+    <legend id={id+"-legend"}>{label}{required&&<span className="req" aria-hidden="true"> *</span>}</legend>
+    {hint&&<p className="u-help" id={id+"-hint"}>{hint}</p>}
+    <div className="u-radio-group" role="radiogroup" aria-labelledby={id+"-legend"} aria-describedby={described} aria-required={required||undefined} aria-invalid={error?true:undefined}>
+      {options.map((option,index)=>{
+        const inputId=id+"-"+index;
+        const descriptionId=option.description?inputId+"-description":undefined;
+        return <label className="u-card u-radio-card" key={option.value} htmlFor={inputId}>
+          <input id={inputId} type="radio" name={name} value={option.value} required={required} disabled={option.disabled}
+            defaultChecked={defaultValue===option.value&&!option.disabled&&!disabled}
+            aria-labelledby={inputId+"-title"} aria-describedby={[descriptionId,described].filter(Boolean).join(" ")||undefined}
+            aria-invalid={error?true:undefined}/>
+          <span className="u-radio-copy">
+            <span className="u-t" id={inputId+"-title"}>{option.title}</span>
+            {option.description&&<span className="u-help" id={descriptionId}>{option.description}</span>}
+          </span>
+        </label>;
+      })}
+    </div>
+    {error&&<p className="u-help err" role="alert" id={id+"-error"}>{error}</p>}
+  </fieldset>;
+}
 export function SegmentedControl({label,children}: {label:string;children:ReactNode}) {
   return <div role="group" aria-label={label} className="u-seg">{children}</div>;
 }
