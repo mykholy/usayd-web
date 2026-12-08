@@ -9,3 +9,5 @@ This is a foundation increment only. Client rules do not replace backend validat
 
 ## Focus fallback increment (2026-12-08)
 Invalid-field focus now excludes controls hidden from the accessibility tree, inert, disabled, non-field form elements and invisible controls. Associated native controls outside the form remain supported. Optional localized form summary receives focus if there is no visible invalid control, including unmapped errors; the summary must be inside the same form and visible. The caller supplies the safe localized message (never raw backend details). Browser regression fixtures test real focus, external form associations and fallback precedence. No live form, IAM or consent activation. Full product screen integration remains open.
+
+Focus is attempted once per invalid submission. Localized text replacement does not steal focus; a newly available summary may be focused only when the previous attempt could not focus any target. A new invalid submission resets the attempt.
