@@ -54,10 +54,10 @@ test("public header only exposes allowed local navigation and optional settings"
 test("public footer localizes the preparation state and only repeats safe destinations",()=>{
  for(const locale of ["ar","en"]){
   const html=render(shells.PublicShell,{locale,links:[{href:"/programs",label:"Programs"},{href:"//evil.invalid",label:"Bad"}]});
-  const footer=html.match(/<footer[\\s\\S]*?<\\/footer>/)?.[0];
+  const footer=html.match(/<footer[\s\S]*?<\/footer>/)?.[0];
   assert.ok(footer);
-  assert.match(footer,/href="\\/programs"/);
+  assert.match(footer,/href="\/programs"/);
   assert.match(footer,locale==="ar"?/الحجز والاشتراك غير متاحين حاليًا/:/Booking and enrollment are currently unavailable/);
-  assert.doesNotMatch(footer,/evil\\.invalid|href="\\/login"/);
+  assert.doesNotMatch(footer,/evil\.invalid|href="\/login"/);
  }
 });
