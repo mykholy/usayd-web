@@ -8,11 +8,20 @@ export function FormErrorFocus({attempt,invalid,message,children}:{
 }) {
   const root=useRef<HTMLDivElement>(null);
   const summary=useRef<HTMLParagraphElement>(null);
+  const lastFocus=useRef<{attempt:number;focused:boolean;hasMessage:boolean}|null>(null);
+  const hasMessage=Boolean(message);
   useEffect(()=>{
-    if(!invalid||attempt<=0) return;
-    const form=root.current?.closest("form");
-    if(form) focusFormError(form,summary.current);
-  },[attempt,invalid,message]);
+    if(!invalid||attempt<=0){lastFocus.current=null;return;}
+    const previous=lastFocus.current;
+    const newAttempt=previous?.attempt!==attempt;
+    const summaryBecameAvailable=hasMessage&&!previous?.hasMessage;
+    if(newAttempt||(!previous?.focused&&summaryBecameAvailable)){
+      const form=root.current?.closest("form");
+      lastFocus.current={attempt,focused:form?focusFormError(form,summary.current):false,hasMessage};
+    }else if(previous){
+      previous.hasMessage=hasMessage;
+    }
+  },[attempt,invalid,hasMessage]);
   return <div ref={root}>
     {invalid&&message&&<p ref={summary} className="u-help err" role="alert" tabIndex={-1}>{message}</p>}
     {children}
