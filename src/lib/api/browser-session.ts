@@ -36,6 +36,10 @@ export function readCsrfCookie(cookieHeader:string):string {
   return token;
 }
 type Options = {locale:SessionLocale;timeoutMs?:number};
+// All client instances in this loaded browser module share the session cookie.
+// Serialize login/logout across them, not only within one component instance.
+// This is not a cross-tab lock or a substitute for server-side session controls.
+let mutationInFlight=false;
 export function createBrowserSessionClient(options:Options) {
   if(typeof window==="undefined"||typeof document==="undefined")throw new Error("Browser session client only");
   if(!locale(options.locale))throw new Error("Invalid locale");
@@ -44,7 +48,6 @@ export function createBrowserSessionClient(options:Options) {
   if(parsed.protocol!=="https:"&&!(parsed.protocol==="http:"&&parsed.hostname==="127.0.0.1"))throw new Error("HTTPS required");
   const timeout=options.timeoutMs??10000;
   if(!Number.isInteger(timeout)||timeout<1||timeout>30000)throw new Error("Invalid timeout");
-  let mutationInFlight=false;
   async function request(method:"GET"|"POST",path:string,status:number,body?:Dict,csrf?:string):Promise<unknown> {
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),timeout);

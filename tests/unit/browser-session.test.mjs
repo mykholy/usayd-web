@@ -89,3 +89,23 @@ test("concurrent auth mutation is rejected and timeout never retries",async()=>{
  await assert.rejects(c.logout(),e=>e.kind==="busy");await assert.rejects(first,e=>e.kind==="timeout");assert.equal(calls,1);
  }finally{cleanup();}
 });
+
+test("independent clients sharing a browser module reject concurrent mutations and release the lock",async()=>{
+ let release;const calls=[];
+ try{
+  browser(async(url,init)=>{
+   calls.push([new URL(url).pathname,init.method]);
+   if(url.endsWith("/csrf-cookie"))return new Promise(resolve=>{release=()=>resolve(new Response(null,{status:204}));});
+   if(url.endsWith("/login"))return json({data:{user:sample,session_authenticated:true}});
+   return json({status:"success",message:"Logged out"});
+  });
+  const first=createBrowserSessionClient({locale:"en"});
+  const second=createBrowserSessionClient({locale:"ar"});
+  const pending=first.login(sample.email,"fixture-pw");
+  await assert.rejects(second.logout(),e=>e.kind==="busy");
+  assert.deepEqual(calls,[["/sanctum/csrf-cookie","GET"]]);
+  release();await pending;
+  await second.logout();
+  assert.deepEqual(calls,[["/sanctum/csrf-cookie","GET"],["/api/v1/auth/login","POST"],["/api/v1/auth/logout","POST"]]);
+ }finally{cleanup();}
+});
