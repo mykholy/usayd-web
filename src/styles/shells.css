@@ -68,4 +68,4 @@
 
 /* Accessible skip navigation: first keyboard target, logical position and brand contrast. */
 .usayd-skip-link{position:fixed;z-index:100;inset-block-start:12px;inset-inline-start:12px;display:inline-flex;align-items:center;min-block-size:44px;min-inline-size:44px;max-inline-size:calc(100% - 24px);padding:10px 18px;border:1px solid #F0C25F;border-radius:14px;background:#0F2529;color:#F3EBDA!important;font-weight:600;text-decoration:underline;clip-path:inset(50%);overflow:hidden;pointer-events:none}
-.usayd-skip-link:focus{clip-path:none;pointer-events:auto;outline:2px solid #F0C25F;outline-offset:2px}
+.usayd-skip-link:focus{clip-path:none;pointer-events:auto;outline:2px solid var(--focus);outline-offset:2px}
