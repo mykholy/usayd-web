@@ -29,6 +29,7 @@
 .prelaunch-headline{font-size:clamp(30px,4.6vw,58px);line-height:1.35}
 .prelaunch-hero-actions{display:flex;flex-wrap:wrap}
 .prelaunch-hero-actions .u-btn{white-space:normal;text-align:center}
+.prelaunch-hero-actions .u-btn:focus-visible{outline:2px solid #F0C25F;outline-offset:2px}
 .prelaunch-status{font-size:14px;padding:8px 12px;justify-self:start}
 .prelaunch-section-heading{display:grid;gap:8px}
 .prelaunch-section-heading .u-b,.prelaunch-track-copy .u-b,.prelaunch-steps .u-b{color:var(--tx2)}
