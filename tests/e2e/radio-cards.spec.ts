@@ -24,7 +24,7 @@ for(const locale of ["ar","en"] as const) for(const theme of ["light","dark"] as
   const options=[{value:"auto",title:labels[0],description:ar?"حسب الجهاز":"Follow device"},{value:"light",title:labels[1]},{value:"dark",title:labels[2],disabled:true}];
   const markup=renderToStaticMarkup(createElement(RadioCardGroup,{name:"appearance",label:ar?"المظهر":"Appearance",options,required:true}));
   const css=readFileSync(resolve(process.cwd(),"src/styles/usayd-primitives.css"),"utf8");
-  await page.setContent(`<!doctype html><html lang="${locale}" dir="${ar?"rtl":"ltr"}" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Radio cards fixture</title><style>${css}</style></head><body class="u-root"><main><form>${markup}</form></main></body></html>`);
+  await page.setContent(`<!doctype html><html lang="${locale}" dir="${ar?"rtl":"ltr"}" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Radio cards fixture</title><style>${css}</style></head><body class="u-root"><main><h1 class="u-h1">${ar?"إعدادات العرض":"Display preferences"}</h1><form>${markup}</form></main></body></html>`);
   for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:900});
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
