@@ -5,16 +5,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
 
 const dir = mkdtempSync(join(process.cwd(), ".shell-test-"));
 let shells;
 try {
   const source = readFileSync(new URL("../../src/components/layout/shells.tsx", import.meta.url), "utf8");
-  const out = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const file = join(dir, "shells.mjs");
+  const out = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const file = join(dir, "shells.cjs");
   writeFileSync(file, out);
-  shells = await import(pathToFileURL(file).href);
+  shells = require(file);
 } finally { rmSync(dir, { recursive: true, force: true }); }
 const render = (component, props) => renderToStaticMarkup(createElement(component, props, createElement("h1", null, "Content")));
 

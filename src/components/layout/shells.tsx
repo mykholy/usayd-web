@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { Locale } from "../../lib/preferences/display";
 
 type ShellProps = { locale: Locale; children: ReactNode };
@@ -34,7 +35,7 @@ export function PublicShell({ locale, children, links = [], preferences, mainCla
   const safe=links.filter(({href})=>/^\/(?!\/)[^\\\s]*$/.test(href));
   return <div className="usayd-public-shell">
     <header className="u-pub usayd-public-header">
-      <a className="u-brand usayd-public-brand" href="/"><BrandMark/><b>{names[locale].brand}</b></a>
+      <Link className="u-brand usayd-public-brand" href="/"><BrandMark/><b>{names[locale].brand}</b></Link>
       {safe.length>0&&<>
         <div className="usayd-public-desktop-nav"><Nav locale={locale} items={safe}/></div>
         <details className="usayd-public-mobile-nav"><summary><span aria-hidden="true">☰</span> {names[locale].menu}</summary><Nav locale={locale} items={safe}/></details>
