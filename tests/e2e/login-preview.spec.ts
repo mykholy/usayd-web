@@ -13,7 +13,7 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
   await expect(page.getByRole("status")).toContainText(locale==="ar"?"تسجيل الدخول غير متاح حاليًا.":"Sign in is currently unavailable.");
   await expect(page.locator("input:not([type=hidden]),textarea,[contenteditable=true]")).toHaveCount(0);
   await expect(page.locator("form")).toHaveCount(2);
-  await expect(page.locator(".login-panel input,.login-panel form")).toHaveCount(0);
+  await expect(page.locator(".login-panel input,.login-panel form,.login-locked-fields")).toHaveCount(0);
   for(const field of await page.locator("input[type=hidden]").all())expect(await field.getAttribute("name")).toMatch(/^\$ACTION_/);
   await expect(page.getByRole("button",{name:locale==="ar"?"تسجيل الدخول":"Sign in",exact:true})).toBeDisabled();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content",/noindex/);
@@ -24,6 +24,11 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
    await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
    for(const control of await page.locator("a,button:not([disabled])").all()){
     const bounds=await control.boundingBox();expect(bounds?.height??0).toBeGreaterThanOrEqual(44);expect(bounds?.width??0).toBeGreaterThanOrEqual(44);
+   }
+   if(width<=390){
+    const statusBounds=await page.getByRole("status").boundingBox();
+    expect(statusBounds).not.toBeNull();
+    expect(statusBounds!.y+statusBounds!.height).toBeLessThanOrEqual(900);
    }
    if(width===390||width===1440){
     await page.addScriptTag({content:axe.source});
