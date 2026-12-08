@@ -3,6 +3,7 @@
 .usayd-auth-shell:has(.login-preview)>.u-auth-side::before{content:"";position:absolute;inset:14px;border:1px solid #e8b04b44;border-radius:32px;pointer-events:none;z-index:-1}
 .usayd-auth-shell:has(.login-preview)>.u-auth-main{display:grid;align-items:center;min-inline-size:0}
 .login-brand-content{display:grid;gap:12px;max-inline-size:480px;margin-inline:auto}
+.login-brand-copy{display:grid;gap:12px;min-inline-size:0}
 .login-brand-content p{margin:0}
 .login-art{inline-size:100%;max-inline-size:380px;block-size:auto;justify-self:center}
 .login-eyebrow{font-weight:600;color:#F0C25F;font-size:14px}
@@ -15,12 +16,22 @@
 .login-controls .u-btn{padding-inline:14px;min-width:44px;min-height:44px}
 .login-panel{display:grid;gap:20px;border:1px solid var(--line);border-radius:28px;background:var(--bg-raised);padding:clamp(20px,4vw,36px);box-shadow:var(--shadow);min-inline-size:0}
 .login-heading{display:grid;gap:6px}
-.login-closed{display:grid;gap:6px;padding:16px;border:1px solid var(--line-strong);border-radius:16px;background:var(--bg-subtle);color:var(--tx)}
+.login-closed{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:14px;padding:18px;border:1px solid var(--line-strong);border-radius:20px;background:var(--bg-subtle);color:var(--tx)}
+.login-lock-icon{inline-size:48px;block-size:48px;display:grid;place-items:center;background:var(--bg-accent-soft);color:var(--tx-accent);border-radius:16px}
+.login-closed-copy{display:grid;gap:8px;min-inline-size:0;overflow-wrap:anywhere}
 .login-closed p{margin:0;font-size:14px;line-height:24px;color:var(--tx2)}
-.login-locked-fields{display:grid;gap:14px;color:var(--tx2);font-size:14px}
-.login-locked-fields>div:not(.login-remember){display:grid;gap:6px}
-.login-field-shape{display:block;min-height:48px;border:1px dashed var(--line-strong);border-radius:14px;background:var(--bg-sunken)}
-.login-remember{display:flex;align-items:center;gap:8px}
-.login-checkbox-shape{inline-size:18px;block-size:18px;border:1px dashed var(--line-strong);border-radius:4px;background:var(--bg-sunken)}
 .login-panel .u-btn{white-space:normal;text-align:center;min-height:48px}
-@media(max-width:760px){.login-art{max-inline-size:160px}.login-brand-content{gap:8px}.usayd-auth-shell:has(.login-preview)>.u-auth-side{padding-block-start:24px;gap:12px}.login-brand-headline{font-size:28px}.login-panel{border-radius:24px}}
+@media(max-width:760px){
+ .usayd-auth-shell:has(.login-preview)>.u-auth-side{padding:20px 20px 40px!important;gap:16px!important}
+ .usayd-auth-shell:has(.login-preview)>.u-auth-side::before{inset:8px;border-radius:24px}
+ .login-brand-content{grid-template-columns:minmax(60px,92px) minmax(0,1fr);gap:12px;align-items:center;max-inline-size:520px;width:100%}
+ .login-brand-copy{gap:5px}
+ .login-art{max-inline-size:92px}
+ .login-brand-headline{font-size:clamp(19px,5vw,26px);line-height:1.45}
+ .login-brand-description{font-size:13px;line-height:1.55}
+ .login-panel{border-radius:24px;gap:16px}
+ .login-preview{gap:12px}
+ .login-controls{gap:6px}
+ .login-closed{gap:10px;padding:14px}
+ .login-lock-icon{inline-size:40px;block-size:40px;border-radius:12px}
+}

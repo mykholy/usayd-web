@@ -7,8 +7,8 @@ import {setLocale,setTheme} from "../display-actions";
 import "../../styles/login-preview.css";
 
 const copy={
- ar:{eyebrow:"رحلتك التعليمية",headline:"خطوة أقرب إلى القرآن.",description:"مساحة تعليمية نعمل على تجهيزها للحفظ والتلاوة وتعلّم العربية.",title:"تسجيل الدخول",intro:"أهلًا بك في أكاديمية أُسَيْد",closed:"تسجيل الدخول غير متاح حاليًا.",note:"نعمل على تجهيز الدخول الآمن. لا تدخل أو ترسل أي بيانات حساب قبل إتاحة الخدمة.",email:"البريد الإلكتروني",password:"كلمة المرور",remember:"تذكّر هذا الجهاز",home:"العودة للرئيسية",programs:"استكشف البرامج المخطّط لها"},
- en:{eyebrow:"Your learning journey",headline:"A step closer to the Quran.",description:"A learning space we are preparing for memorization, recitation and Arabic.",title:"Sign in",intro:"Welcome to Usayd Academy",closed:"Sign in is currently unavailable.",note:"We are preparing secure sign-in. Do not enter or send account information before the service opens.",email:"Email address",password:"Password",remember:"Remember this device",home:"Back to home",programs:"Explore planned programs"}
+ ar:{eyebrow:"رحلتك التعليمية",headline:"خطوة أقرب إلى القرآن.",description:"مساحة تعليمية نعمل على تجهيزها للحفظ والتلاوة وتعلّم العربية.",title:"تسجيل الدخول",intro:"أهلًا بك في أكاديمية أُسَيْد",closed:"تسجيل الدخول غير متاح حاليًا.",note:"نعمل على تجهيز الدخول الآمن. لا تدخل أو ترسل أي بيانات حساب قبل إتاحة الخدمة.",home:"العودة للرئيسية",programs:"استكشف البرامج المخطّط لها"},
+ en:{eyebrow:"Your learning journey",headline:"A step closer to the Quran.",description:"A learning space we are preparing for memorization, recitation and Arabic.",title:"Sign in",intro:"Welcome to Usayd Academy",closed:"Sign in is currently unavailable.",note:"We are preparing secure sign-in. Do not enter or send account information before the service opens.",home:"Back to home",programs:"Explore planned programs"}
 } as const;
 
 function LoginArt(){
@@ -26,7 +26,7 @@ function LoginArt(){
 export default async function LoginPage(){
  const {locale,theme}=await readDisplayPreferences();
  const c=copy[locale],m=messages[locale];
- return <AuthShell locale={locale} brandContent={<div className="login-brand-content"><LoginArt/><p className="login-eyebrow">{c.eyebrow}</p><p className="login-brand-headline">{c.headline}</p><p className="login-brand-description">{c.description}</p></div>}>
+ return <AuthShell locale={locale} brandContent={<div className="login-brand-content"><LoginArt/><div className="login-brand-copy"><p className="login-eyebrow">{c.eyebrow}</p><p className="login-brand-headline">{c.headline}</p><p className="login-brand-description">{c.description}</p></div></div>}>
   <div className="login-preview">
    <Link href="/" className="login-home-link">{c.home}</Link>
    <div className="login-controls">
@@ -35,15 +35,13 @@ export default async function LoginPage(){
    </div>
    <section className="login-panel" aria-labelledby="login-title">
     <header className="login-heading"><p className="u-cap">{c.intro}</p><h1 className="u-h1" id="login-title">{c.title}</h1></header>
-    <div className="login-closed" role="status"><strong>{c.closed}</strong><p>{c.note}</p></div>
-    {/* Closed preview: deliberately no credential inputs, form action, submission, or authentication handler. */}
-    <div className="login-locked-fields" aria-hidden="true">
-     <div><span>{c.email}</span><span className="login-field-shape"/></div>
-     <div><span>{c.password}</span><span className="login-field-shape"/></div>
-     <div className="login-remember"><span className="login-checkbox-shape"/>{c.remember}</div>
+    {/* Closed publication: never present a simulated credential form. */}
+    <div className="login-closed" role="status">
+     <span className="login-lock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>
+     <div className="login-closed-copy"><strong>{c.closed}</strong><p>{c.note}</p></div>
     </div>
-    <Button disabled size="lg" variant="primary">{c.title}</Button>
-    <Link href="/programs" className="u-btn s">{c.programs}</Link>
+    <Link href="/programs" className="u-btn p">{c.programs}</Link>
+    <Button disabled size="lg" variant="secondary">{c.title}</Button>
    </section>
   </div>
  </AuthShell>;
