@@ -66,7 +66,14 @@ for (const width of widths) {
         expect(results.violations.map(({ id, impact, nodes }) => ({ id, impact, targets: nodes.map(node => node.target) }))).toEqual([]);
 
         // Tab through actual controls; focus must stay visible in both directions.
-        for (const button of await buttons.all()) {
+        const mainButtons=await buttons.all();
+        // The public navigation now precedes the main controls in DOM/focus order.
+        // Traverse every header tab stop before testing the five preference controls.
+        const headerStops=page.locator(".usayd-public-header").locator("a:visible,summary:visible");
+        for(const stop of await headerStops.all()){
+          await page.keyboard.press("Tab");await expect(stop).toBeFocused();
+        }
+        for (const button of mainButtons) {
           await page.keyboard.press("Tab");
           await expect(button).toBeFocused();
           await expect(button).toHaveCSS("outline-style", "solid");
