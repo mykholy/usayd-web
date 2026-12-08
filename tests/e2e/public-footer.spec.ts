@@ -22,6 +22,6 @@ for (const locale of ["ar", "en"] as const) for (const theme of ["light", "dark"
     expect(violations).toEqual([]);
     await link.focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\\/programs$/);
+    await expect(page).toHaveURL(/\/programs$/);
   });
 }
