@@ -49,3 +49,19 @@
  .usayd-public-settings[open]{flex-basis:100%;order:3}
  .usayd-public-settings-panel{position:static;width:100%;margin-block-start:8px}
 }
+
+/* Public footer: approved local navigation only; no placeholder legal or contact links. */
+.usayd-public-footer{position:relative;isolation:isolate;overflow:hidden;padding:clamp(32px,5vw,64px) clamp(16px,5vw,80px);background:radial-gradient(ellipse at 85% 0%,#17363B,transparent 70%),#0F2529;color:#F3EBDA}
+.usayd-footer-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);max-inline-size:1280px;inline-size:100%;margin-inline:auto;align-items:start}
+.usayd-footer-intro,.usayd-footer-status,.usayd-footer-nav{display:grid;gap:12px;min-inline-size:0}
+.usayd-public-footer p{margin:0;line-height:1.7;overflow-wrap:anywhere;color:#D9D2C4}
+.usayd-public-footer .usayd-footer-brand{justify-content:flex-start;min-inline-size:0;width:fit-content;max-inline-size:100%;text-decoration:none;color:#F3EBDA!important}
+.usayd-footer-brand b{font-size:clamp(18px,2vw,22px);overflow-wrap:anywhere}
+.usayd-public-footer .usayd-footer-label{font-weight:600;color:#F0C25F;display:flex;align-items:center;gap:8px}
+.usayd-footer-nav ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.usayd-footer-nav a{justify-content:flex-start;max-inline-size:100%;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:4px}
+.usayd-footer-status{padding:16px;border:1px solid #6B817E;border-radius:20px;background:#17363B}
+.usayd-footer-dot{inline-size:8px;block-size:8px;border-radius:50%;background:#E8B04B;flex:none}
+.usayd-public-footer a:focus-visible{outline:2px solid #F0C25F;outline-offset:3px;border-radius:4px}
+@media(max-width:900px){.usayd-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.usayd-footer-status{grid-column:1/-1}}
+@media(max-width:540px){.usayd-footer-grid{grid-template-columns:minmax(0,1fr)}}
