@@ -1,11 +1,11 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, ReactNode } from "react";
 import { useId } from "react";
 
 type ButtonVariant = "primary" | "accent" | "secondary" | "ghost" | "danger";
 const variants: Record<ButtonVariant, string> = {primary:"p",accent:"a",secondary:"s",ghost:"g",danger:"d"};
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {variant?: ButtonVariant; size?: "sm" | "md" | "lg"; busy?: boolean};
 export function Button({variant="primary",size="md",busy=false,disabled=false,type="button",className="",children,...props}: ButtonProps) {
-  return <button {...props} type={type} disabled={disabled || busy} aria-disabled={disabled || busy || undefined} aria-busy={busy || undefined} className={["u-btn",variants[variant],size==="md"?"":size,className].filter(Boolean).join(" ")}>{children}</button>;
+  return <button {...props} type={type} disabled={disabled || busy} aria-disabled={disabled || busy || undefined} aria-busy={busy || undefined} className={["u-btn",variants[variant],size==="md"?"":size,className].filter(Boolean).join(" ")}>{busy&&<span className="u-btn-spinner" aria-hidden="true"/>}{children}</button>;
 }
 type Tone = "ok" | "err" | "warn" | "info" | "ai" | "lock" | "clay" | "brand" | "lamp";
 export function StatusChip({tone,icon,children}: {tone:Tone;icon:ReactNode;children:ReactNode}) {
@@ -23,11 +23,40 @@ export function StatePanel({title,children,icon,action,error=false}: {title:stri
 export function LoadingSkeleton({label}: {label:string}) {
   return <div aria-busy="true" role="status" aria-label={label}><div className="u-sk" aria-hidden="true"/></div>;
 }
-export function TextField({label,hint,error,id:providedId,className="",type="text",...props}: InputHTMLAttributes<HTMLInputElement> & {label:string;hint?:string;error?:string}) {
+type FieldMetadata = {label:string;hint?:string;error?:string};
+type FieldControlProps = Pick<InputHTMLAttributes<HTMLInputElement>,"id"|"className"|"aria-invalid"|"aria-describedby"|"required">;
+
+function useFieldMetadata({id:providedId,className="",hint,error,"aria-invalid":invalid,"aria-describedby":describedBy}: FieldControlProps & Pick<FieldMetadata,"hint"|"error">) {
   const generated=useId();
-  const id=providedId ?? generated;
-  const described=[props["aria-describedby"],hint ? id+"-hint":undefined,error ? id+"-error":undefined].filter(Boolean).join(" ");
-  return <div className="u-field"><label htmlFor={id}>{label}{props.required && <span className="req" aria-hidden="true"> *</span>}</label><input {...props} id={id} type={type} dir={props.dir ?? (["email","tel"].includes(type)?"ltr":undefined)} className={["u-input",error?"err":"",className].filter(Boolean).join(" ")} aria-invalid={Boolean(error)||undefined} aria-describedby={described||undefined}/>{hint&&<p className="u-help" id={id+"-hint"}>{hint}</p>}{error&&<p role="alert" className="u-help err" id={id+"-error"}>{error}</p>}</div>;
+  const id=providedId??generated;
+  const described=[...new Set([...(describedBy??"").split(/\s+/).filter(Boolean),...(hint?[id+"-hint"]:[]),...(error?[id+"-error"]:[])])].join(" ");
+  return {id,className:["u-input",error?"err":"",className].filter(Boolean).join(" "),"aria-invalid":error?true:invalid,"aria-describedby":described||undefined};
+}
+function FieldFrame({id,label,hint,error,required,children}:FieldMetadata&{id:string;required?:boolean;children:ReactNode}) {
+  return <div className="u-field">
+    <label htmlFor={id}>{label}{required&&<span className="req" aria-hidden="true"> *</span>}</label>
+    {children}
+    {hint&&<p className="u-help" id={id+"-hint"}>{hint}</p>}
+    {error&&<p role="alert" className="u-help err" id={id+"-error"}>{error}</p>}
+  </div>;
+}
+export function TextField({label,hint,error,type="text",...props}: InputHTMLAttributes<HTMLInputElement>&FieldMetadata) {
+  const control=useFieldMetadata({...props,hint,error});
+  return <FieldFrame id={control.id} label={label} hint={hint} error={error} required={props.required}>
+    <input {...props} {...control} type={type} dir={props.dir??(["email","tel"].includes(type)?"ltr":undefined)}/>
+  </FieldFrame>;
+}
+export function SelectField({label,hint,error,children,...props}: SelectHTMLAttributes<HTMLSelectElement>&FieldMetadata) {
+  const control=useFieldMetadata({...props,hint,error});
+  return <FieldFrame id={control.id} label={label} hint={hint} error={error} required={props.required}>
+    <select {...props} {...control}>{children}</select>
+  </FieldFrame>;
+}
+export function TextAreaField({label,hint,error,...props}: TextareaHTMLAttributes<HTMLTextAreaElement>&FieldMetadata) {
+  const control=useFieldMetadata({...props,hint,error});
+  return <FieldFrame id={control.id} label={label} hint={hint} error={error} required={props.required}>
+    <textarea {...props} {...control}/>
+  </FieldFrame>;
 }
 export function Checkbox({label,id:providedId,...props}: Omit<InputHTMLAttributes<HTMLInputElement>,"type"> & {label:ReactNode}) {
   const generated=useId();
@@ -37,8 +66,8 @@ export function Checkbox({label,id:providedId,...props}: Omit<InputHTMLAttribute
 export function SegmentedControl({label,children}: {label:string;children:ReactNode}) {
   return <div role="group" aria-label={label} className="u-seg">{children}</div>;
 }
-export function SegmentedOption({selected,children,...props}: ButtonHTMLAttributes<HTMLButtonElement>&{selected:boolean}) {
-  return <button {...props} type="button" aria-pressed={selected} className={selected?"on":undefined}>{children}</button>;
+export function SegmentedOption({selected,children,className="",...props}: ButtonHTMLAttributes<HTMLButtonElement>&{selected:boolean}) {
+  return <button {...props} type="button" aria-pressed={selected} className={[selected?"on":"",className].filter(Boolean).join(" ")||undefined}>{children}</button>;
 }
 export function RouteTabs({label,children}: {label:string;children:ReactNode}) {
   return <nav aria-label={label} className="u-tabs">{children}</nav>;
