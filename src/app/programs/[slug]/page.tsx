@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {PublicShell} from "@/components/layout/shells";
+import {PublicDisplaySettings} from "@/components/publication/display-settings";
 import {TrackArt} from "@/components/publication/track-art";
 import {findPlannedProgram,plannedPrograms} from "@/lib/publication/planned-programs";
 import {readDisplayPreferences} from "@/lib/preferences/server";
@@ -12,11 +13,11 @@ const copy={
 } as const;
 
 export default async function ProgramDetail({params}:{params:Promise<{slug:string}>}){
- const [{slug},{locale}]=await Promise.all([params,readDisplayPreferences()]);
+ const [{slug},{locale,theme}]=await Promise.all([params,readDisplayPreferences()]);
  const track=findPlannedProgram(locale,slug);
  if(!track)notFound();
  const c=copy[locale];
- return <PublicShell locale={locale} links={[{href:"/",label:c.home},{href:"/programs",label:c.programs}]}>
+ return <PublicShell locale={locale} preferences={<PublicDisplaySettings locale={locale} theme={theme}/>} links={[{href:"/",label:c.home},{href:"/programs",label:c.programs}]}>
   <div className="program-preview">
    <nav className="program-crumb" aria-label={locale==="ar"?"مسار التنقل":"Breadcrumb"}><Link href="/">{c.home}</Link><span aria-hidden="true">/</span><Link href="/programs">{c.programs}</Link><span aria-hidden="true">/</span><span aria-current="page">{track.title}</span></nav>
    <section className="program-hero" aria-labelledby="program-detail-title">

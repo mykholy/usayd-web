@@ -39,3 +39,13 @@ test("four role shells render only provided local links, not a role switcher", (
     assert.doesNotMatch(html, /external\.invalid|javascript:/);
   }
 });
+
+test("public header only exposes allowed local navigation and optional settings",()=>{
+ const html=render(shells.PublicShell,{locale:"en",links:[{href:"/programs",label:"Programs",current:true},{href:"//evil.invalid",label:"Bad"},{href:"javascript:alert(1)",label:"Bad"}],preferences:createElement("span",null,"Display settings")});
+ assert.match(html,/class="usayd-public-mobile-nav"/);
+ assert.match(html,/class="usayd-public-desktop-nav"/);
+ assert.match(html,/aria-current="page"/);
+ assert.match(html,/Display settings/);
+ assert.doesNotMatch(html,/evil\.invalid|javascript:/);
+ assert.equal((html.match(/<main\b/g)||[]).length,1);
+});

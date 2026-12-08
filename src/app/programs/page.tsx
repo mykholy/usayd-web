@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {PublicShell} from "@/components/layout/shells";
+import {PublicDisplaySettings} from "@/components/publication/display-settings";
 import {plannedPrograms} from "@/lib/publication/planned-programs";
 import {TrackArt} from "@/components/publication/track-art";
 import {readDisplayPreferences} from "@/lib/preferences/server";
@@ -11,9 +12,9 @@ const copy={
 } as const;
 
 export default async function ProgramsPage(){
- const {locale}=await readDisplayPreferences();
+ const {locale,theme}=await readDisplayPreferences();
  const c=copy[locale];
- return <PublicShell locale={locale} links={[{href:"/",label:c.home},{href:"/programs",label:c.title,current:true}]}>
+ return <PublicShell locale={locale} preferences={<PublicDisplaySettings locale={locale} theme={theme}/>} links={[{href:"/",label:c.home},{href:"/programs",label:c.title,current:true}]}>
   <div className="program-preview">
    <nav className="program-crumb" aria-label={locale==="ar"?"مسار التنقل":"Breadcrumb"}><Link href="/">{c.home}</Link><span aria-hidden="true">/</span><span aria-current="page">{c.title}</span></nav>
    <section className="program-hero" aria-labelledby="program-heading">

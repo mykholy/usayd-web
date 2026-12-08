@@ -19,11 +19,30 @@ function Nav({ locale, items, sidebar = false }: { locale: Locale; items: readon
   </nav>;
 }
 
-export function PublicShell({ locale, children, links = [] }: ShellProps & { links?: readonly NavItem[] }) {
+function BrandMark(){
+  return <svg className="usayd-brand-mark" width="48" height="48" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <path d="M14 31 A18 18 0 0 1 50 31" fill="none" stroke="#E8B04B" strokeWidth="6" strokeLinecap="round"/>
+    <path d="M32 16V22.8M24.2 18.2V24.6M39.8 18.2V24.6" fill="none" stroke="#E8B04B" strokeWidth="1.3" strokeLinecap="round"/>
+    <circle cx="32" cy="26" r="3.2" fill="#E8B04B"/><circle cx="24.2" cy="27" r="2.4" fill="#E8B04B"/><circle cx="39.8" cy="27" r="2.4" fill="#E8B04B"/>
+    <path d="M30.6 51V41.4C25 38.4 18 38 12 40V48.6C18 46.6 25 47.4 30.6 51ZM33.4 51V41.4C39 38.4 46 38 52 40V48.6C46 46.6 39 47.4 33.4 51Z" fill="#F3EBDA"/>
+  </svg>;
+}
+
+export function PublicShell({ locale, children, links = [], preferences, mainClassName = "" }: ShellProps & {
+  links?: readonly NavItem[]; preferences?: ReactNode; mainClassName?: string;
+}) {
+  const safe=links.filter(({href})=>/^\/(?!\/)[^\\\s]*$/.test(href));
   return <div className="usayd-public-shell">
-    <header className="u-pub"><span className="u-brand"><b>{names[locale].brand}</b></span><Nav locale={locale} items={links}/></header>
-    <main className="u-content" id="main">{children}</main>
-    <footer className="u-foot"><span className="u-brand"><b>{names[locale].brand}</b></span></footer>
+    <header className="u-pub usayd-public-header">
+      <a className="u-brand usayd-public-brand" href="/"><BrandMark/><b>{names[locale].brand}</b></a>
+      {safe.length>0&&<>
+        <div className="usayd-public-desktop-nav"><Nav locale={locale} items={safe}/></div>
+        <details className="usayd-public-mobile-nav"><summary><span aria-hidden="true">☰</span> {names[locale].menu}</summary><Nav locale={locale} items={safe}/></details>
+      </>}
+      {preferences}
+    </header>
+    <main className={["u-content",mainClassName].filter(Boolean).join(" ")} id="main">{children}</main>
+    <footer className="u-foot usayd-public-footer"><span className="u-brand"><BrandMark/><b>{names[locale].brand}</b></span></footer>
   </div>;
 }
 

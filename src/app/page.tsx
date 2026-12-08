@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {PublicShell} from "@/components/layout/shells";
 import {plannedPrograms} from "@/lib/publication/planned-programs";
 import {Card,Button} from "@/components/ui/primitives";
 import {messages} from "@/lib/preferences/display";
@@ -30,7 +31,7 @@ const copy={
 export default async function Home(){
  const {locale,theme}=await readDisplayPreferences();
  const text=messages[locale],content=copy[locale];
- return <main className="prelaunch-home">
+ return <PublicShell locale={locale} mainClassName="prelaunch-home" links={[{href:"/",label:locale==="ar"?"الرئيسية":"Home",current:true},{href:"/programs",label:locale==="ar"?"البرامج":"Programs"}]}>
   <section className="prelaunch-hero" aria-labelledby="academy-title">
    <div className="prelaunch-intro">
     <p className="prelaunch-eyebrow">{content.eyebrow}</p>
@@ -54,5 +55,5 @@ export default async function Home(){
   </Card>
   <section className="prelaunch-section" aria-labelledby="planned-programs"><h2 id="planned-programs" className="u-h2">{content.programs}</h2><ul className="prelaunch-programs">{plannedPrograms(locale).map((track,i)=><li key={track.key}><span className="prelaunch-number" aria-hidden="true">{String(i+1).padStart(2,"0")}</span><h3 className="u-t">{track.title}</h3><p className="u-b">{track.description}</p></li>)}</ul><div><Link href="/programs" className="u-btn p">{locale==="ar"?"استكشف المسارات المخطط لها":"Explore planned tracks"}</Link></div></section>
   <section className="prelaunch-section" aria-labelledby="planned-journey"><h2 id="planned-journey" className="u-h2">{content.journey}</h2><ol className="prelaunch-steps">{content.steps.map(step=><li key={step}>{step}</li>)}</ol><p className="u-b">{content.note}</p><div><Link href="/login" className="u-btn s">{locale==="ar"?"تسجيل الدخول — غير متاح حاليًا":"Sign in — currently unavailable"}</Link></div></section>
- </main>;
+ </PublicShell>;
 }
