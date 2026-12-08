@@ -27,3 +27,26 @@ test("semantic alerts and selected state",()=>{
  assert.match(render(ui.Alert,{tone:"err",title:"Error",icon:"!"}),/role="alert"/);
  assert.match(render(ui.SegmentedOption,{selected:true},"View"),/aria-pressed="true"/);
 });
+
+test("all form controls share accessible label, hint and error wiring",()=>{
+ for(const component of [ui.TextField,ui.SelectField,ui.TextAreaField]){
+  const children=component===ui.SelectField?createElement("option",{value:"ar"},"Arabic"):undefined;
+  const html=render(component,{id:"language",label:"Language",hint:"Choose a value",error:"Required",required:true,"aria-describedby":"external language-hint"},children);
+  assert.match(html,/for="language"/);assert.match(html,/id="language"/);assert.match(html,/aria-invalid="true"/);assert.match(html,/aria-describedby="external language-hint language-error"/);assert.match(html,/id="language-error"/);assert.match(html,/role="alert"/);
+ }
+});
+test("field preserves caller validation and explicit direction without an inline error",()=>{
+ const html=render(ui.TextField,{id:"identifier",label:"Identifier",type:"email",dir:"rtl","aria-invalid":"grammar","aria-describedby":"external"});
+ assert.match(html,/dir="rtl"/);assert.match(html,/aria-invalid="grammar"/);assert.match(html,/aria-describedby="external"/);assert.doesNotMatch(html,/role="alert"/);
+});
+test("native select and textarea retain caller attributes and defaults",()=>{
+ const select=render(ui.SelectField,{id:"lang",label:"Language",defaultValue:"ar",disabled:true},createElement("option",{value:"ar"},"Arabic"));
+ assert.match(select,/<select[^>]*disabled=""/);assert.match(select,/<option value="ar" selected="">Arabic/);
+ const textarea=render(ui.TextAreaField,{id:"notes",label:"Notes",rows:4,defaultValue:"Example",readOnly:true});
+ assert.match(textarea,/<textarea[^>]*rows="4"/);assert.match(textarea,/readOnly=""/i);assert.match(textarea,/>Example<\/textarea>/);
+});
+test("busy spinner is decorative and segmented controls retain caller class",()=>{
+ assert.match(render(ui.Button,{busy:true},"Continue"),/class="u-btn-spinner" aria-hidden="true"/);
+ assert.doesNotMatch(render(ui.Button,{},"Continue"),/u-btn-spinner/);
+ assert.match(render(ui.SegmentedOption,{selected:true,className:"custom"},"View"),/class="on custom"/);
+});
