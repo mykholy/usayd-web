@@ -1,0 +1,5 @@
+# USYD-119 — actual public visual evidence
+
+Every successful Web CI run preserves 48 screenshots (six current public/closed-login pages × two locales × two themes × two browser/viewport combinations). Chromium desktop 1440px and Pixel 7 mobile 390px use the actual local production build; no user/account data, credential entry, remote network or intercepted API success. The fixture checks route, locale, theme, noindex, no horizontal overflow and no editable fields before each capture. Existing full browser and axe suite remains unchanged.
+
+Artifact `usayd-public-visual-<CI SHA>` on the Web CI run contains only the dedicated public PNG files, expires after 7 days, and is uploaded only after successful E2E. Do not upload all test-results or traces. Visual review requires opening the actual artifact and inspecting the screenshots for hierarchy, whitespace, typography, clipping and consistency. Screenshot presence and axe success are not visual approval. No production activation or deployment change. Rollback: revert.
