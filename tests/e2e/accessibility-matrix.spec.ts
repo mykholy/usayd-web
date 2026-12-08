@@ -73,6 +73,8 @@ for (const width of widths) {
         for(const stop of await headerStops.all()){
           await page.keyboard.press("Tab");await expect(stop).toBeFocused();
         }
+        await page.keyboard.press("Tab");
+        await expect(page.locator(".prelaunch-hero-actions a")).toBeFocused();
         for (const button of mainButtons) {
           await page.keyboard.press("Tab");
           await expect(button).toBeFocused();
