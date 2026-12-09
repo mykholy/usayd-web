@@ -69,6 +69,9 @@ for (const width of widths) {
         const mainButtons=await buttons.all();
         // The public navigation now precedes the main controls in DOM/focus order.
         // Traverse every header tab stop before testing the five preference controls.
+        await page.keyboard.press("Tab");
+        await expect(page.locator(".usayd-skip-link")).toBeFocused();
+        await expect(page.locator(".usayd-skip-link")).toHaveCSS("clip-path","none");
         const headerStops=page.locator(".usayd-public-header").locator("a:visible,summary:visible");
         for(const stop of await headerStops.all()){
           await page.keyboard.press("Tab");await expect(stop).toBeFocused();
