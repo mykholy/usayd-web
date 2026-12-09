@@ -1,0 +1,5 @@
+# Browser login integration candidate — USYD-528
+
+Stacked on Web #11 (USYD-112), not independent of session transport. This is an actual interactive form component and login → own profile verification against the existing first-party session client. It remains unmounted; the public login route continues to deny credential entry. No bearer token, client storage, raw error body, account credentials in logs, auto retry or client-side role permission. Native form disabled until hydrated; inputs use native validation, password cleared on result, duplicate mutation blocked. Profile identity must match login response.
+
+Unit tests exercise sequencing and failed/mismatched profile cases, not deployed HTTP acceptance. Browser component interaction, same-origin routing, actual staging login/logout, independent IAM approval and protected role dashboard routes remain required before mounting. Never enable the form as a workaround to a missing approval. Retarget onto main after #11 is approved and merged; no production activation from this branch.
