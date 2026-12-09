@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {prelaunchMetadata} from "@/lib/publication/seo";
 import {PublicShell} from "@/components/layout/shells";
 import {PublicDisplaySettings} from "@/components/publication/display-settings";
 import {plannedPrograms} from "@/lib/publication/planned-programs";
@@ -10,6 +11,11 @@ const copy={
  ar:{home:"الرئيسية",title:"البرامج",eyebrow:"مسارات التعلّم",headline:"لكل رحلة بداية، ولكل هدف مسار.",description:"تعرّف على المسارات التي نعمل على تجهيزها في أكاديمية أُسَيْد.",planned:"مسارات مخطّط لها",focus:"محور التعلّم",availability:"الكتالوج والحجز غير متاحين حاليًا.",note:"هذه نبذة تعريفية وليست قائمة برامج متاحة للتسجيل. ستظهر تفاصيل المستويات والمعلمين والباقات بعد اعتماد الكتالوج.",back:"العودة للرئيسية"},
  en:{home:"Home",title:"Programs",eyebrow:"Learning pathways",headline:"Every journey begins with a purpose.",description:"Explore the learning tracks we are preparing at Usayd Academy.",planned:"Planned learning tracks",focus:"Learning focus",availability:"The catalogue and booking are not available yet.",note:"This is an editorial preview, not a list of programs open for enrollment. Levels, teachers and packages will appear after catalogue approval.",back:"Back to home"},
 } as const;
+
+export async function generateMetadata(){
+ const {locale}=await readDisplayPreferences();
+ return prelaunchMetadata(locale,{title:copy[locale].title,description:copy[locale].description});
+}
 
 export default async function ProgramsPage(){
  const {locale,theme}=await readDisplayPreferences();
