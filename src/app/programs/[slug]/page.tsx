@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {prelaunchMetadata} from "@/lib/publication/seo";
 import {notFound} from "next/navigation";
 import {PublicShell} from "@/components/layout/shells";
 import {PublicDisplaySettings} from "@/components/publication/display-settings";
@@ -11,6 +12,13 @@ const copy={
  ar:{home:"الرئيسية",programs:"البرامج",preview:"مسار تعليمي مخطّط له",focus:"محور التعلّم",journey:"كيف نخطط لرحلتك التعليمية؟",steps:[{title:"تحديد الهدف",detail:"تحديد احتياجات التعلّم والمستوى المناسب."},{title:"اختيار المسار",detail:"اختيار خطة تعليمية تناسب الهدف بعد اعتماد المناهج."},{title:"المتابعة والتطوير",detail:"متابعة التقدّم ومراجعة الخطة مع المعلم عند بدء الخدمة."}],closed:"التسجيل والحجز غير متاحين حاليًا.",note:"هذه نبذة تعريفية عن المسار. تفاصيل المناهج والأهلية والمعلمين والأسعار غير منشورة بعد.",back:"عرض جميع المسارات",other:"مسارات أخرى مخطّط لها"},
  en:{home:"Home",programs:"Programs",preview:"Planned learning track",focus:"Learning focus",journey:"How we plan your learning journey",steps:[{title:"Identify your goal",detail:"Identify learning needs and the appropriate level."},{title:"Choose a pathway",detail:"Choose a suitable learning plan after curriculum approval."},{title:"Follow up and develop",detail:"Review progress and the plan with a teacher when the service opens."}],closed:"Enrollment and booking are not available yet.",note:"This is an editorial overview of the track. Curricula, eligibility, teachers and prices are not published yet.",back:"View all tracks",other:"Other planned tracks"},
 } as const;
+
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
+ const [{slug},{locale}]=await Promise.all([params,readDisplayPreferences()]);
+ const track=findPlannedProgram(locale,slug);
+ // Never echo an arbitrary URL slug into metadata.
+ return track?prelaunchMetadata(locale,{title:track.title,description:track.description}):prelaunchMetadata(locale);
+}
 
 export default async function ProgramDetail({params}:{params:Promise<{slug:string}>}){
  const [{slug},{locale,theme}]=await Promise.all([params,readDisplayPreferences()]);
