@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,useSyncExternalStore} from "react";
 import type {FormEvent} from "react";
 import type {Locale} from "../../lib/preferences/display";
 import {createBrowserSessionClient,SessionError} from "../../lib/api/browser-session";
@@ -10,16 +10,19 @@ const copy={
  en:{email:"Email address",password:"Password",show:"Show password",hide:"Hide password",submit:"Sign in",busy:"Verifying",invalid:"Check your email and password.",denied:"This account cannot sign in.",retry:"Unable to verify the session. Try again.",rate:"Too many attempts. Try again later.",verified:"Your session is verified. Account dashboard availability requires approval."}
 } as const;
 
+const subscribeHydration=()=>()=>{};
+const clientSnapshot=()=>true;
+const serverSnapshot=()=>false;
+
 // Integration candidate only. Never mount on a public route before security and release acceptance.
 export function BrowserLoginForm({locale}:{locale:Locale}){
  const c=copy[locale];
- const [hydrated,setHydrated]=useState(false);
+ const hydrated=useSyncExternalStore(subscribeHydration,clientSnapshot,serverSnapshot);
  const [show,setShow]=useState(false);
  const [state,setState]=useState<"idle"|"pending"|"verified">("idle");
  const [error,setError]=useState("");
  const inFlight=useRef(false);
  const summary=useRef<HTMLParagraphElement>(null);
- useEffect(()=>setHydrated(true),[]);
  useEffect(()=>{if(error||state==="verified")summary.current?.focus();},[error,state]);
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
