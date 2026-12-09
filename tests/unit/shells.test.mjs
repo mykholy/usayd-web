@@ -61,3 +61,15 @@ test("public footer localizes the preparation state and only repeats safe destin
   assert.doesNotMatch(footer,/evil\.invalid|href="\/login"/);
  }
 });
+
+test("each shell renders a localized skip link before navigation and focusable main",()=>{
+ for(const locale of ["ar","en"]){
+  for(const component of [shells.PublicShell,shells.AuthShell,shells.RoleShell]){
+   const html=render(component,{locale,role:"learner",links:[]});
+   const skip=html.indexOf('href="#main"');assert.ok(skip>=0);assert.ok(skip<html.indexOf("<main"));
+   assert.match(html,locale==="ar"?/انتقل إلى المحتوى الرئيسي/:/Skip to main content/);
+   assert.equal((html.match(/id="main"/g)||[]).length,1);
+   assert.match(html,/<main[^>]*tabindex="-1"/i);
+  }
+ }
+});
