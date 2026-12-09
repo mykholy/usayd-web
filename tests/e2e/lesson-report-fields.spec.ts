@@ -32,7 +32,7 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
  await page.getByLabel(ar?"حالة الحضور":"Attendance outcome").selectOption("fixture");
  await page.getByLabel(ar?"ملاحظة للمتعلم":"Note to learner").fill("Fixture note");
  await page.getByLabel(ar?"واجب الحصة القادمة":"Tasks until next lesson").fill("Fixture task");
- await page.getByRole("button",{name:ar?"نشر التقرير":"Publish report"}).isDisabled();
+ await expect(page.getByRole("button",{name:ar?"نشر التقرير":"Publish report"})).toBeDisabled();
  await expect(page.getByRole("button",{name:ar?"حفظ المسودة":"Save draft"})).toBeDisabled();
  await page.addScriptTag({content:axe.source});
  const result=await page.evaluate(async()=>await (window as unknown as {axe:{run:()=>Promise<{violations:{id:string}[]}>}}).axe.run());
