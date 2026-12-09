@@ -25,7 +25,13 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
     for(const link of await page.getByRole("link").all()){
-     expect(await link.getAttribute("href")).toMatch(/^\/(programs(?:\/(quran-memorization|tajweed|arabic))?)?$/);
+     const href=await link.getAttribute("href");
+    if(href==="#main"){
+     await expect(link).toHaveClass("usayd-skip-link");
+     await expect(page.locator("main#main")).toHaveCount(1);
+     await link.focus();
+     await expect(link).toHaveCSS("clip-path","none");
+    }else expect(href).toMatch(/^\/(programs(?:\/(quran-memorization|tajweed|arabic))?)?$/);
      const bounds=await link.boundingBox();expect(bounds?.height??0).toBeGreaterThanOrEqual(44);
     }
     if(width===390||width===1440){
