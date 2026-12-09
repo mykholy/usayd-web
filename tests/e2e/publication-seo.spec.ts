@@ -37,6 +37,9 @@ for(const locale of ["ar","en"] as const){
   }
   await page.goto("/programs/untrusted-slug");
   await expect(page).not.toHaveTitle(/untrusted-slug/);
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content",/noindex/);
+  // Next.js adds a separate noindex tag when notFound() is streamed.
+  const directives=await page.locator('meta[name="robots"]').evaluateAll(tags=>tags.map(tag=>tag.getAttribute("content")??""));
+  expect(directives.length).toBeGreaterThan(0);
+  for(const directive of directives)expect(directive.split(",").map(value=>value.trim())).toContain("noindex");
  });
 }
