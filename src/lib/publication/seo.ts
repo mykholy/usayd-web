@@ -10,10 +10,10 @@ const copy={
  en:{title:"Usayd Academy",description:"Usayd Academy — registration is currently closed."},
 } as const;
 
-export function prelaunchMetadata(locale:Locale):Metadata {
+export function prelaunchMetadata(locale:Locale,page?:Readonly<{title:string;description:string}>):Metadata {
  return {
-  title:copy[locale].title,
-  description:copy[locale].description,
+  title:page?`${page.title} | ${copy[locale].title}`:copy[locale].title,
+  description:page?`${page.description} ${copy[locale].description}`:copy[locale].description,
   robots:{index:false,follow:false,nocache:true,googleBot:{index:false,follow:false}},
  };
 }
