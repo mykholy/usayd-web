@@ -6,8 +6,8 @@ type ShellProps = { locale: Locale; children: ReactNode };
 type NavItem = { href: string; label: string; current?: boolean };
 type Role = "learner" | "teacher" | "supervisor" | "admin";
 const names = {
-  ar: { brand: "أكاديمية أُسَيْد", navigation: "التنقل", menu: "القائمة", learner: "المتعلم", teacher: "المعلم", supervisor: "المشرف", admin: "الإدارة" },
-  en: { brand: "Usayd Academy", navigation: "Navigation", menu: "Menu", learner: "Learner", teacher: "Teacher", supervisor: "Supervisor", admin: "Administration" },
+  ar: { brand: "أكاديمية أُسَيْد", navigation: "التنقل", menu: "القائمة", skip: "انتقل إلى المحتوى الرئيسي", learner: "المتعلم", teacher: "المعلم", supervisor: "المشرف", admin: "الإدارة" },
+  en: { brand: "Usayd Academy", navigation: "Navigation", menu: "Menu", skip: "Skip to main content", learner: "Learner", teacher: "Teacher", supervisor: "Supervisor", admin: "Administration" },
 } as const;
 
 // Only render application-local destinations explicitly supplied by the caller.
@@ -18,6 +18,10 @@ function Nav({ locale, items, sidebar = false }: { locale: Locale; items: readon
   return <nav aria-label={names[locale].navigation} className={sidebar ? "u-col" : undefined}>
     {safe.map(({ href, label, current }) => <a key={href} href={href} className={sidebar ? `u-nav${current ? " on" : ""}` : undefined} aria-current={current ? "page" : undefined}>{label}</a>)}
   </nav>;
+}
+
+function SkipToContent({locale}:{locale:Locale}) {
+  return <a className="usayd-skip-link" href="#main">{names[locale].skip}</a>;
 }
 
 function BrandMark(){
@@ -59,6 +63,7 @@ export function PublicShell({ locale, children, links = [], preferences, mainCla
 }) {
   const safe=links.filter(({href})=>/^\/(?!\/)[^\\\s]*$/.test(href));
   return <div className="usayd-public-shell">
+    <SkipToContent locale={locale}/>
     <header className="u-pub usayd-public-header">
       <Link className="u-brand usayd-public-brand" href="/"><BrandMark/><b>{names[locale].brand}</b></Link>
       {safe.length>0&&<>
@@ -67,15 +72,16 @@ export function PublicShell({ locale, children, links = [], preferences, mainCla
       </>}
       {preferences}
     </header>
-    <main className={["u-content",mainClassName].filter(Boolean).join(" ")} id="main">{children}</main>
+    <main className={["u-content",mainClassName].filter(Boolean).join(" ")} id="main" tabIndex={-1}>{children}</main>
     <PublicFooter locale={locale} links={safe}/>
   </div>;
 }
 
 export function AuthShell({ locale, children, brandContent }: ShellProps & { brandContent?: ReactNode }) {
   return <div className="usayd-auth-shell">
+    <SkipToContent locale={locale}/>
     <aside className="u-auth-side"><span className="u-brand"><b>{names[locale].brand}</b></span>{brandContent}</aside>
-    <main id="main" className="u-auth-main">{children}</main>
+    <main id="main" tabIndex={-1} className="u-auth-main">{children}</main>
   </div>;
 }
 
@@ -84,6 +90,7 @@ export function RoleShell({ locale, role, links, toolbar, children }: ShellProps
 }) {
   // A future protected route must establish its server-side authorization before rendering.
   return <div className="u-app usayd-role-shell">
+    <SkipToContent locale={locale}/>
     <aside className="u-side" aria-label={names[locale][role]}>
       <span className="u-brand"><b>{names[locale].brand}</b></span>
       <p className="u-scope">{names[locale][role]}</p>
@@ -95,7 +102,7 @@ export function RoleShell({ locale, role, links, toolbar, children }: ShellProps
         <Nav locale={locale} items={links} sidebar/>
       </details></header>
       {toolbar && <div className="u-top">{toolbar}</div>}
-      <main id="main" className="u-content">{children}</main>
+      <main id="main" tabIndex={-1} className="u-content">{children}</main>
     </div>
   </div>;
 }
