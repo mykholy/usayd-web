@@ -20,3 +20,14 @@ test("closed publication never exposes sitemap entries or crawler access",()=>{
  assert.deepEqual(ui.publicationRobots(),{rules:{userAgent:"*",disallow:"/"}});
  assert.deepEqual(ui.publicationSitemap(),[]);
 });
+
+test("route titles and descriptions preserve closed publication policy",()=>{
+ for(const locale of ["ar","en"]){
+  const base=ui.prelaunchMetadata(locale);
+  const m=ui.prelaunchMetadata(locale,{title:"Editorial page",description:"Editorial copy."});
+  assert.equal(m.title,"Editorial page | "+base.title);
+  assert.equal(m.description,"Editorial copy. "+base.description);
+  assert.deepEqual(m.robots,base.robots);
+  assert.equal(m.alternates,undefined);
+ }
+});
