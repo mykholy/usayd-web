@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {prelaunchMetadata} from "@/lib/publication/seo";
 import {AuthShell} from "@/components/layout/shells";
 import {Button} from "@/components/ui/primitives";
 import {messages} from "@/lib/preferences/display";
@@ -21,6 +22,11 @@ function LoginArt(){
   <path d="M180 167v59M99 163c22-2 42 4 67 17m28 0c25-13 45-19 67-17" stroke="#835A10" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
   <path d="M133 248h94M151 260h58" stroke="#E8B04B" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round"/>
  </svg>;
+}
+
+export async function generateMetadata(){
+ const {locale}=await readDisplayPreferences();
+ return prelaunchMetadata(locale,{title:copy[locale].title,description:copy[locale].closed});
 }
 
 export default async function LoginPage(){
