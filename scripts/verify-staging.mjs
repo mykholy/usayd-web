@@ -2,8 +2,27 @@ import { pathToFileURL } from "node:url";
 
 const origin = "https://usayd-web-staging.mavvix.com";
 const indexDisabled = (html) => /<meta\s+name="robots"\s+content="[^"]*\bnoindex\b[^"]*"\s*\/?>/i.test(html);
+// Static regression check for the known server-rendered preview, not a browser or auth test.
+function closedLoginPreview(html) {
+  const markup = html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+  const tags = [...markup.matchAll(/<(div|input|textarea)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)];
+  const getAttribute = (attrs, name) => {
+    for (const [, key, double, single, bare] of attrs.matchAll(/([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/g)) {
+      if (key.toLowerCase() === name) return double ?? single ?? bare ?? "";
+    }
+    return "";
+  };
+  const notice = tags.some(([, tag, attrs]) => tag.toLowerCase() === "div"
+    && getAttribute(attrs, "class").split(/\s+/).includes("login-closed")
+    && getAttribute(attrs, "role") === "status");
+  const hasEditableField = tags.some(([, tag, attrs]) => tag.toLowerCase() === "textarea"
+    || (tag.toLowerCase() === "input" && getAttribute(attrs, "type").toLowerCase() !== "hidden"));
+  return indexDisabled(markup) && notice && !hasEditableField;
+}
+
 const routes = [
   ["/", "text/html", indexDisabled],
+  ["/login", "text/html", closedLoginPreview],
   ["/programs", "text/html", indexDisabled],
   ["/programs/quran-memorization", "text/html", indexDisabled],
   ["/programs/tajweed", "text/html", indexDisabled],

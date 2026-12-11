@@ -3,7 +3,11 @@ import test from "node:test";
 import { verifyStaging } from "../../scripts/verify-staging.mjs";
 
 const sha = "a".repeat(40);
+const closedLogin = `<meta name="robots" content="noindex, nofollow"/>
+<h1 id="login-title">Sign in</h1><div class="login-closed" role="status">Unavailable</div>
+<form><input type="hidden" name="$ACTION_ID_example"></form>`;
 const pages = {
+  "/login": ["text/html", closedLogin],
   "/": ["text/html", '<meta name="robots" content="noindex, nofollow"/>'],
   "/programs": ["text/html", '<meta name="robots" content="noindex, nofollow"/>'],
   "/programs/quran-memorization": ["text/html", '<meta name="robots" content="noindex, nofollow"/>'],
@@ -22,23 +26,24 @@ const fixture = ({ override = {}, revision = sha } = {}) => async (url, options)
   return new Response(body, { headers, status });
 };
 
-test("staging smoke checks seven fixed routes without claiming a release", async () => {
+test("staging smoke checks eight fixed routes without claiming a release", async () => {
   const results = await verifyStaging({ request: fixture({ revision: null }) });
-  assert.equal(results.length, 7);
+  assert.equal(results.length, 8);
   assert.ok(results.every(r => r.ok));
 });
-test("strict mode verifies all five HTML revisions, rejects absent or wrong revision", async () => {
+test("strict mode verifies all six HTML revisions, rejects absent or wrong revision", async () => {
   const good = await verifyStaging({ expectedSha: sha, request: fixture() });
   assert.ok(good.every(r => r.ok));
   for (const revision of [null, "b".repeat(40)]) {
     const results = await verifyStaging({ expectedSha: sha, request: fixture({ revision }) });
-    assert.deepEqual(results.filter(r => !r.ok).map(r => r.path), ["/", "/programs", "/programs/quran-memorization", "/programs/tajweed", "/programs/arabic"]);
+    assert.deepEqual(results.filter(r => !r.ok).map(r => r.path), ["/", "/login", "/programs", "/programs/quran-memorization", "/programs/tajweed", "/programs/arabic"]);
   }
   await assert.rejects(verifyStaging({ expectedSha: "main", request: fixture() }), /40-character/);
 });
 test("wrong status, indexable pages and crawler exposure fail closed", async () => {
   const results = await verifyStaging({ request: fixture({ override: {
     "/": ["text/html", "", 302],
+    "/login": ["text/html", "<title>Unexpected login screen</title>"],
     "/programs": ["text/html", '<meta name="robots" content="index, follow"/>'],
     "/programs/quran-memorization": ["text/html", "", 404],
     "/programs/tajweed": ["text/html", '<meta name="robots" content="index, follow"/>'],
@@ -47,4 +52,17 @@ test("wrong status, indexable pages and crawler exposure fail closed", async () 
     "/sitemap.xml": ["application/xml", "<urlset><url/></urlset>"],
   } }) });
   assert.ok(results.every(r => !r.ok));
+});
+
+test("closed-login smoke rejects early credential collection and inactive closed markers", async () => {
+  for (const body of [
+    closedLogin + '<input type="password" name="password">',
+    closedLogin + "<INPUT TYPE='EMAIL' NAME='email'>",
+    closedLogin + '<input name=username>',
+    closedLogin.replace(/<div class="login-closed".*?<\/div>/, '<!-- <div class="login-closed" role="status">Unavailable</div> -->'),
+    closedLogin.replace(/<meta .*?\/>/, "<script>console.log('<meta name=\"robots\" content=\"noindex\">')</script>"),
+  ]) {
+    const results = await verifyStaging({ request: fixture({ override: { "/login": ["text/html", body] } }) });
+    assert.deepEqual(results.filter(r => !r.ok).map(r => r.path), ["/login"]);
+  }
 });
