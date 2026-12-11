@@ -66,3 +66,22 @@ test("closed-login smoke rejects early credential collection and inactive closed
     assert.deepEqual(results.filter(r => !r.ok).map(r => r.path), ["/login"]);
   }
 });
+
+
+test("closed login rejects conflicting robots, hidden notices and alternate editable fields", async () => {
+  for (const body of [
+    closedLogin + '<meta name="robots" content="index, follow">',
+    closedLogin.replace('class="login-closed"', 'class="login-closed" hidden'),
+    closedLogin.replace('class="login-closed"', 'class="login-closed" aria-hidden="true"'),
+    closedLogin + '<div contenteditable="true">Email</div>',
+    closedLogin + '<div contenteditable>Phone</div>',
+    closedLogin + '<select name="account"><option>Account</option></select>',
+    closedLogin + '<textarea name="secret"></textarea>',
+  ]) {
+    const results = await verifyStaging({ request: fixture({ override: { "/login": ["text/html", body] } }) });
+    assert.deepEqual(results.filter(r => !r.ok).map(r => r.path), ["/login"]);
+  }
+  const valid = closedLogin.replace('<meta name="robots" content="noindex, nofollow"/>', "<META CONTENT='NOINDEX, NOFOLLOW' NAME='ROBOTS'>") + '<div contenteditable="false">Read only</div>';
+  const results = await verifyStaging({ request: fixture({ override: { "/login": ["text/html", valid] } }) });
+  assert.ok(results.every(r => r.ok));
+});
