@@ -5,19 +5,32 @@ const indexDisabled = (html) => /<meta\s+name="robots"\s+content="[^"]*\bnoindex
 // Static regression check for the known server-rendered preview, not a browser or auth test.
 function closedLoginPreview(html) {
   const markup = html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-  const tags = [...markup.matchAll(/<(div|input|textarea)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)];
+  const tags = [...markup.matchAll(/<([a-z][a-z0-9-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)];
   const getAttribute = (attrs, name) => {
     for (const [, key, double, single, bare] of attrs.matchAll(/([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/g)) {
       if (key.toLowerCase() === name) return double ?? single ?? bare ?? "";
     }
-    return "";
+    return null;
   };
   const notice = tags.some(([, tag, attrs]) => tag.toLowerCase() === "div"
-    && getAttribute(attrs, "class").split(/\s+/).includes("login-closed")
-    && getAttribute(attrs, "role") === "status");
-  const hasEditableField = tags.some(([, tag, attrs]) => tag.toLowerCase() === "textarea"
-    || (tag.toLowerCase() === "input" && getAttribute(attrs, "type").toLowerCase() !== "hidden"));
-  return indexDisabled(markup) && notice && !hasEditableField;
+    && (getAttribute(attrs, "class") ?? "").split(/\s+/).includes("login-closed")
+    && getAttribute(attrs, "role") === "status"
+    && getAttribute(attrs, "hidden") === null
+    && getAttribute(attrs, "aria-hidden")?.toLowerCase() !== "true");
+  const hasEditableField = tags.some(([, tag, attrs]) => {
+    const kind = tag.toLowerCase();
+    const editable = getAttribute(attrs, "contenteditable")?.toLowerCase();
+    return kind === "textarea" || kind === "select"
+      || (kind === "input" && getAttribute(attrs, "type")?.toLowerCase() !== "hidden")
+      || editable === "" || editable === "true" || editable === "plaintext-only";
+  });
+  const robots = tags.filter(([, tag, attrs]) => tag.toLowerCase() === "meta"
+    && getAttribute(attrs, "name")?.toLowerCase() === "robots");
+  const noindex = robots.length > 0 && robots.every(([, , attrs]) => {
+    const directives = (getAttribute(attrs, "content") ?? "").toLowerCase().split(/[,\s]+/);
+    return directives.includes("noindex") && !directives.includes("index");
+  });
+  return noindex && notice && !hasEditableField;
 }
 
 const routes = [
