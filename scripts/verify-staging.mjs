@@ -1,9 +1,54 @@
 import { pathToFileURL } from "node:url";
 
 const origin = "https://usayd-web-staging.mavvix.com";
+const voidElements = new Set("area base br col embed hr img input link meta param source track wbr".split(" "));
 const indexDisabled = (html) => /<meta\s+name="robots"\s+content="[^"]*\bnoindex\b[^"]*"\s*\/?>/i.test(html);
+// Static regression check for the known server-rendered preview, not a browser or auth test.
+function closedLoginPreview(html) {
+  const markup = html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+  const tokens = markup.matchAll(/<(\/?)([a-z][a-z0-9-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi);
+  const getAttribute = (attrs, name) => {
+    for (const [, key, double, single, bare] of attrs.matchAll(/([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/g)) {
+      if (key.toLowerCase() === name) return double ?? single ?? bare ?? "";
+    }
+    return null;
+  };
+  const ancestors = [];
+  const tags = [];
+  let notice = false;
+  for (const [, closing, tag, attrs] of tokens) {
+    const kind = tag.toLowerCase();
+    if (closing) {
+      const parent = ancestors.findLastIndex((entry) => entry.kind === kind);
+      if (parent >= 0) ancestors.length = parent;
+      continue;
+    }
+    tags.push([kind, attrs]);
+    const hidden = Boolean(ancestors.at(-1)?.hidden)
+      || getAttribute(attrs, "hidden") !== null
+      || getAttribute(attrs, "aria-hidden")?.toLowerCase() === "true";
+    if (!hidden && kind === "div" && getAttribute(attrs, "role") === "status"
+      && (getAttribute(attrs, "class") ?? "").split(/\s+/).includes("login-closed")) notice = true;
+    if (!voidElements.has(kind)) ancestors.push({ kind, hidden });
+  }
+  const hasEditableField = tags.some(([kind, attrs]) => {
+    const editable = getAttribute(attrs, "contenteditable")?.toLowerCase();
+    return kind === "textarea" || kind === "select"
+      || (kind === "input" && getAttribute(attrs, "type")?.toLowerCase() !== "hidden")
+      || editable === "" || editable === "true" || editable === "plaintext-only";
+  });
+  const robots = tags.filter(([kind, attrs]) => kind === "meta"
+    && getAttribute(attrs, "name")?.toLowerCase() === "robots");
+  const noindex = robots.length > 0 && robots.every(([, attrs]) => {
+    const directives = (getAttribute(attrs, "content") ?? "").toLowerCase().split(/[,\s]+/);
+    return directives.includes("noindex") && !directives.includes("index");
+  });
+  return noindex && notice && !hasEditableField;
+}
+
 const routes = [
   ["/", "text/html", indexDisabled],
+  ["/login", "text/html", closedLoginPreview],
   ["/programs", "text/html", indexDisabled],
   ["/programs/quran-memorization", "text/html", indexDisabled],
   ["/programs/tajweed", "text/html", indexDisabled],
