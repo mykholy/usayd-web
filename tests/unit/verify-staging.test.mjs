@@ -85,3 +85,18 @@ test("closed login rejects conflicting robots, hidden notices and alternate edit
   const results = await verifyStaging({ request: fixture({ override: { "/login": ["text/html", valid] } }) });
   assert.ok(results.every(r => r.ok));
 });
+
+test("closed notice must not be inside a hidden ancestor", async () => {
+  const notice = '<div class="login-closed" role="status">Unavailable</div>';
+  for (const wrapping of [
+    '<section hidden><div>' + notice + '</div></section>',
+    '<section aria-hidden="true"><aside aria-hidden="false">' + notice + '</aside></section>',
+  ]) {
+    const body = closedLogin.replace(notice, wrapping);
+    const results = await verifyStaging({ request: fixture({ override: { "/login": ["text/html", body] } }) });
+    assert.deepEqual(results.filter(r => !r.ok).map(r => r.path), ["/login"]);
+  }
+  const sibling = closedLogin.replace(notice, '<section hidden><br><div>Other</div></section>' + notice);
+  const results = await verifyStaging({ request: fixture({ override: { "/login": ["text/html", sibling] } }) });
+  assert.ok(results.every(r => r.ok));
+});
