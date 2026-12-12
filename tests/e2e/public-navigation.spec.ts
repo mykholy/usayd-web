@@ -19,6 +19,8 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
   await settings.locator("summary").focus();await page.keyboard.press("Enter");
   await expect(settings.locator(".usayd-public-settings-panel")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+  // Next streams route metadata after client navigation. Assert the new title before auditing.
+  await expect(page).toHaveTitle(locale==="ar"?"حفظ القرآن الكريم | أكاديمية أُسَيْد":"Quran memorization | Usayd Academy");
   await page.addScriptTag({content:axe.source});
   const audit=await page.evaluate(async()=>await (window as unknown as {axe:{run:()=>Promise<{violations:{id:string}[]}>}}).axe.run());
   expect(audit.violations.map(v=>v.id)).toEqual([]);
