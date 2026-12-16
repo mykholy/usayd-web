@@ -28,3 +28,12 @@ test("profile rejection is not a successful login and does not repeat mutation",
  await assert.rejects(verifyLogin({login:async()=>{calls++;return user;},profile:async()=>{calls++;throw Error("unavailable");}},user.email,"fixture"),/unavailable/);
  assert.equal(calls,2);
 });
+
+test("a coherent but different login account cannot be accepted",async()=>{
+ let profileCalls=0;
+ await assert.rejects(verifyLogin({login:async()=>user,profile:async()=>{profileCalls++;return profile;}},"other@example.invalid","fixture"),/Session identity mismatch/);
+ assert.equal(profileCalls,0);
+});
+test("email comparison tolerates whitespace and case in submitted login",async()=>{
+ assert.deepEqual(await verifyLogin({login:async()=>user,profile:async()=>profile},"  FIXTURE@example.invalid  ","fixture"),profile);
+});
