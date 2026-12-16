@@ -17,12 +17,18 @@ function consistentAmounts(q:Quote):boolean {
  const [original,discount,tax,total]=scaled;
  return discount<=original&&original-discount+tax===total;
 }
+// Reject normalized impossible dates (e.g. February 30) instead of displaying a different expiry.
+function canonicalUtcInstant(value:string):boolean {
+ if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(value))return false;
+ const instant=new Date(value);
+ return Number.isFinite(instant.getTime())&&instant.toISOString().slice(0,19)===value.slice(0,19);
+}
 export function CheckoutReview({locale,state}:{locale:Locale;state:State}){
  const c=copy[locale];
  if(state.kind!=="ready")return <section className="u-card" aria-busy={state.kind==="loading"||undefined}><h2 className="u-h2">{c.title}</h2><p role={state.kind==="error"?"alert":"status"}>{c[state.kind]}</p>{state.kind==="loading"&&<div className="u-sk" aria-hidden="true"/>}</section>;
  const q=state.quote;
  // Canonical decimal strings are mapped from trusted server minor units by the future adapter; no float conversion.
- if(!/^[A-Z]{3}$/.test(q.currency)||!consistentAmounts(q)||!q.merchant.trim()||!q.plan.trim()||!q.expiresAtUtc.endsWith("Z")||!Number.isFinite(Date.parse(q.expiresAtUtc))||!["valid","expired","invalid"].includes(q.status))return <CheckoutReview locale={locale} state={{kind:"error"}}/>;
+ if(!/^[A-Z]{3}$/.test(q.currency)||!consistentAmounts(q)||!q.merchant.trim()||!q.plan.trim()||!canonicalUtcInstant(q.expiresAtUtc)||!["valid","expired","invalid"].includes(q.status))return <CheckoutReview locale={locale} state={{kind:"error"}}/>;
  const expiry=new Intl.DateTimeFormat(locale,{timeZone:"UTC",dateStyle:"medium",timeStyle:"short"}).format(new Date(q.expiresAtUtc));
  return <section className="u-card feat" style={{overflowWrap:"anywhere"}}>
   <h2 className="u-h2">{c.title}</h2><p className="u-h3">{q.plan}</p>

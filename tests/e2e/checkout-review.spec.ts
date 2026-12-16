@@ -19,7 +19,7 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
  test("checkout-review "+locale+" "+theme,async({page},testInfo)=>{
  const ar=locale==="ar";
  const quote={plan:"Fixture plan",merchant:"Fixture merchant",currency:"EGP",original:"100.00",discount:"10.00",tax:"5.00",total:"95.00",expiresAtUtc:"2026-12-10T16:00:00Z",status:"expired" as const};
- const invalidQuotes=[{...quote,total:"NaN"},{...quote,total:"96.00"},{...quote,discount:"101.00",tax:"5.00",total:"4.00"},{...quote,original:"9007199254740993.0001",discount:"0",tax:"0",total:"9007199254740993.0002"}];
+ const invalidQuotes=[{...quote,total:"NaN"},{...quote,total:"96.00"},{...quote,discount:"101.00",tax:"5.00",total:"4.00"},{...quote,original:"9007199254740993.0001",discount:"0",tax:"0",total:"9007199254740993.0002"},{...quote,expiresAtUtc:"2026-02-30T16:00:00Z"},{...quote,expiresAtUtc:"2026-12-10T24:00:00Z"}];
  const nodes=[createElement(CheckoutReview,{locale,state:{kind:"ready",quote}}),...invalidQuotes.map(invalid=>createElement(CheckoutReview,{locale,state:{kind:"ready",quote:invalid}}))];
  const html=renderToStaticMarkup(createElement("main",{className:"u-content"},createElement("h1",{className:"u-h1"},ar?"اختبار المكوّن":"Component fixture"),...nodes));
  const css=readFileSync(resolve(process.cwd(),"src/styles/usayd-primitives.css"),"utf8");
@@ -31,8 +31,8 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
  await expect(page.getByText("EGP 95.00",{exact:true})).toBeVisible();
  await expect(page.getByText(ar?"انتهت صلاحية عرض السعر":"Quote expired")).toBeVisible();
  await expect(page.getByRole("button",{name:ar?"الدفع بأمان":"Pay securely"})).toBeDisabled();
- await expect(page.getByRole("alert")).toHaveCount(4);
- await expect(page.getByRole("alert")).toHaveText(Array(4).fill(ar?"تعذر تحميل عرض السعر":"Could not load quote"));
+ await expect(page.getByRole("alert")).toHaveCount(6);
+ await expect(page.getByRole("alert")).toHaveText(Array(6).fill(ar?"تعذر تحميل عرض السعر":"Could not load quote"));
  await expect(page.getByText("EGP 96.00",{exact:true})).toHaveCount(0);
  await expect(page.getByText("EGP 9007199254740993.0002",{exact:true})).toHaveCount(0);
  await page.addScriptTag({content:axe.source});
