@@ -39,7 +39,7 @@ test("register form validates locally, maps RFC 7807 422, shows honest 409/429/5
 
   // Client validation: empty submit
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("alert")).toContainText("Review the highlighted fields below.");
+  await expect(page.getByRole("alert").filter({ hasText: "Review the highlighted fields below." }).first()).toBeVisible();
   await expect(page.locator("#reg-name")).toHaveAttribute("aria-invalid", "true");
 
   // Password mismatch
@@ -107,13 +107,13 @@ test("register form validates locally, maps RFC 7807 422, shows honest 409/429/5
   await expect(page.locator("#reg-password")).toHaveValue("");
 
   await submitWith("409");
-  await expect(page.getByRole("alert")).toContainText("already be registered");
+  await expect(page.getByRole("alert").filter({ hasText: "already be registered" }).first()).toBeVisible();
 
   await submitWith("429");
-  await expect(page.getByRole("alert")).toContainText("Too many attempts");
+  await expect(page.getByRole("alert").filter({ hasText: "Too many attempts" }).first()).toBeVisible();
 
   await submitWith("503");
-  await expect(page.getByRole("alert")).toContainText("currently unavailable");
+  await expect(page.getByRole("alert").filter({ hasText: "currently unavailable" }).first()).toBeVisible();
 
   await submitWith("201");
   await expect(page.getByRole("status")).toContainText("Your account was created");
