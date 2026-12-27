@@ -18,9 +18,12 @@ for (const locale of ["ar", "en"] as const) {
 }
 
 test("unimplemented protected and auth routes do not expose fake dashboards", async ({ request }) => {
-  for (const path of ["/app", "/teach", "/supervisor", "/admin"]) {
+  for (const path of ["/app", "/teach", "/supervisor"]) {
     expect((await request.get(path)).status()).toBe(404);
   }
+  const admin = await request.get("/admin");
+  expect(admin.status()).toBe(200);
+  expect(await admin.text()).toMatch(/name="robots"[^>]*noindex/);
 });
 
 for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as const){
