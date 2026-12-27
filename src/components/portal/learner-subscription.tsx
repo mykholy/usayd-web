@@ -8,14 +8,14 @@ import type { Locale } from "@/lib/preferences/display";
 import { classifyPortalError, mapQuoteForReview, mapSubscriptionState, portalErrorMessage, toPanelKind } from "./portal-mappers";
 
 const copy = {
-  ar: { title: "الاشتراك والتسعير", sub: "اعرض اشتراكك واطلب عرض سعر.", offT: "الدفع غير مفعّل", offB: "عرض السعر للمراجعة فقط.", plan: "الباقة", market: "السوق", quote: "طلب عرض سعر من الخادم", reload: "تحديث", noPlan: "لا توجد باقات.", ok: "تم تحديث عرض السعر." },
-  en: { title: "Subscription & pricing", sub: "Review your subscription and quote.", offT: "Checkout disabled", offB: "Quotes are for review only.", plan: "Plan", market: "Market", quote: "Request server quote", reload: "Reload", noPlan: "No plans available.", ok: "Server quote loaded." },
+  ar: { title: "الاشتراك والتسعير", sub: "اعرض اشتراكك واطلب عرض سعر.", offT: "الدفع غير مفعّل", offB: "عرض السعر للمراجعة فقط.", plan: "الباقة", market: "السوق", quote: "طلب عرض سعر من الخادم", sandbox: "تجربة الدفع التجريبي (Sandbox)", reload: "تحديث", noPlan: "لا توجد باقات.", ok: "تم تحديث عرض السعر.", sbOk: "تم إنشاء معاملة تجريبية بنجاح.", renew: "تجديد الاشتراك", cancelSub: "إلغاء الاشتراك", refund: "طلب استرداد", actOk: "تم تحديث حالة الاشتراك." },
+  en: { title: "Subscription & pricing", sub: "Review your subscription and quote.", offT: "Checkout disabled", offB: "Quotes are for review only.", plan: "Plan", market: "Market", quote: "Request server quote", sandbox: "Start sandbox checkout", reload: "Reload", noPlan: "No plans available.", ok: "Server quote loaded.", sbOk: "Sandbox checkout session created.", renew: "Renew subscription", cancelSub: "Cancel subscription", refund: "Request refund", actOk: "Subscription updated." },
 } as const;
 
 export function LearnerSubscription({ locale }: { locale: Locale }) {
   const c = copy[locale];
   const [loading, setLoading] = useState(true), [subs, setSubs] = useState<Subscription[]>([]), [plans, setPlans] = useState<PricingPlan[]>([]), [markets, setMarkets] = useState<Market[]>([]);
-  const [plan, setPlan] = useState(""), [market, setMarket] = useState(""), [tick, setTick] = useState(0);
+  const [plan, setPlan] = useState(""), [market, setMarket] = useState(""), [tick, setTick] = useState(0), [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ kind: ReturnType<typeof classifyPortalError>; message: string } | null>(null);
   const [quote, setQuote] = useState<CheckoutQuote | null>(null), [qState, setQState] = useState<"empty" | "loading" | "ready" | "denied" | "offline" | "error">("empty");
   const [fb, setFb] = useState<{ tone: "ok" | "warn" | "err" | "lock"; message: string } | null>(null);
@@ -41,6 +41,26 @@ export function LearnerSubscription({ locale }: { locale: Locale }) {
       keyRef.current = null; setQuote(r); setQState("ready"); setFb({ tone: "ok", message: c.ok });
     } catch (e2) { const k = toPanelKind(classifyPortalError(e2)); setQuote(null); setQState(k); setFb({ tone: k === "denied" ? "lock" : "err", message: portalErrorMessage(locale, e2) }); }
   }
+  async function onSandbox() {
+    if (!plan) return;
+    setBusy(true); setFb(null);
+    try {
+      const r = await createMvpClient({ locale }).createSandboxCheckout({ plan_code: plan, market_code: market || undefined }, createIdempotencyKey());
+      setFb({ tone: "ok", message: `${c.sbOk} (#${r.transaction_id} · ${r.status})` });
+    } catch (e) { const k = toPanelKind(classifyPortalError(e)); setFb({ tone: k === "denied" ? "lock" : "err", message: portalErrorMessage(locale, e) }); }
+    finally { setBusy(false); }
+  }
+  async function onSubAction(op: "renew" | "cancel" | "refund") {
+    const id = subs[0]?.id; if (!id) return;
+    setBusy(true); setFb(null);
+    try {
+      const cl = createMvpClient({ locale }), key = createIdempotencyKey();
+      if (op === "renew") await cl.renewSubscription(id, key);
+      else if (op === "cancel") await cl.cancelSubscription(id, key);
+      else await cl.requestSubscriptionRefund(id, key);
+      setFb({ tone: "ok", message: c.actOk }); setTick((k) => k + 1);
+    } catch (e) { setFb({ tone: "err", message: portalErrorMessage(locale, e) }); } finally { setBusy(false); }
+  }
 
   const subState = loading ? { kind: "loading" as const } : err ? { kind: toPanelKind(err.kind) } : mapSubscriptionState(locale, subs[0] ?? null, plans);
   const mapped = quote ? mapQuoteForReview(quote, locale, plans.find((p) => p.code === quote.plan_code)?.name) : null;
@@ -54,6 +74,11 @@ export function LearnerSubscription({ locale }: { locale: Locale }) {
     <div className="u-split">
       <div className="u-portal-stack">
         <SubscriptionSummary locale={locale} state={subState} />
+        {subs[0] && <Card className="u-portal-card-wrap"><div className="u-portal-actions">
+          <Button variant="primary" busy={busy} onClick={() => void onSubAction("renew")}>{c.renew}</Button>
+          <Button variant="secondary" busy={busy} onClick={() => void onSubAction("refund")}>{c.refund}</Button>
+          <Button variant="danger" busy={busy} onClick={() => void onSubAction("cancel")}>{c.cancelSub}</Button>
+        </div></Card>}
         <Card className="u-portal-card-wrap"><form className="u-portal-quote-form" onSubmit={(e) => void onQuote(e)}>
           <SelectField label={c.plan} value={plan} onChange={(e) => setPlan(e.target.value)} disabled={loading || !plans.length}>
             {!plans.length && <option value="">—</option>}{plans.map((p) => <option key={`${p.code}-${p.market_code}`} value={p.code}>{p.name} ({p.currency_code})</option>)}
@@ -63,6 +88,7 @@ export function LearnerSubscription({ locale }: { locale: Locale }) {
           </SelectField>
           <div className="u-portal-actions">
             <Button type="submit" variant="primary" busy={qState === "loading"} disabled={!plans.length}>{c.quote}</Button>
+            <Button type="button" variant="secondary" busy={busy} disabled={!plans.length} onClick={() => void onSandbox()}>{c.sandbox}</Button>
             <Button type="button" variant="secondary" onClick={reload}>{c.reload}</Button>
           </div>
         </form></Card>
