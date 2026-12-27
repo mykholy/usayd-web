@@ -47,3 +47,21 @@
 .program-related a{display:flex;align-items:center;gap:16px;padding:12px;min-height:64px;border-radius:18px;border:1px solid var(--line);background:var(--bg-raised);color:var(--tx)!important;font-weight:600;overflow-wrap:anywhere}
 .program-related .program-art{flex:none;width:88px;height:auto;background:#17363B;color:#F0C25F;border-radius:10px}
 @media(max-width:760px){.program-detail-layout,.program-related{grid-template-columns:minmax(0,1fr)}}
+
+.live-catalog-section{padding:clamp(20px,3vw,32px);border:1px solid var(--line-strong);border-radius:24px;background:var(--bg-subtle)}
+.live-catalog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.live-catalog-sub{color:var(--tx2);margin-block-start:4px}
+.live-catalog-badge{display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:var(--bg-accent-soft);color:var(--tx-accent);font-size:13px;font-weight:600;white-space:nowrap}
+.live-catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,20px);margin:0;padding:0;list-style:none}
+.live-catalog-card{display:flex;flex-direction:column;gap:14px;padding:clamp(18px,2.2vw,24px);border:1px solid var(--line);border-radius:20px;background:var(--bg-raised);box-shadow:var(--shadow);min-inline-size:0;overflow-wrap:anywhere}
+.live-catalog-card-top{display:grid;gap:8px}
+.live-catalog-card-top .u-b{color:var(--tx2)}
+.live-catalog-meta{margin:auto 0 0;padding-block-start:12px;border-block-start:1px solid var(--line);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.live-catalog-meta-group{display:grid;gap:2px}
+.live-catalog-meta-item{font-size:13px;color:var(--tx2)}
+.live-catalog-price{font-size:18px;font-weight:700;color:var(--tx)}
+.live-catalog-price span{font-size:13px;font-weight:400;color:var(--tx2)}
+.live-catalog-link{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+@media(max-width:1100px){.live-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.live-catalog-grid{grid-template-columns:minmax(0,1fr)}}
+
