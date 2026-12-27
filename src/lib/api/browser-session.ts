@@ -1,8 +1,11 @@
 // Browser-only, same-origin session transport. No bearer credentials or storage.
 // Requires an explicitly provisioned same-origin Laravel routing boundary before use.
+import type { FormProblem } from "../forms/problem-errors";
 export type SessionLocale = "ar" | "en";
 export type SessionUser = {id:string; name:string; email:string; locale:SessionLocale};
 export type SessionProfile = SessionUser & {timezone:string; roles:string[]; verification_status:string};
+export type RegisterInput = {name:string; email:string; password:string; password_confirmation:string; locale?:SessionLocale; timezone?:string};
+export const REGISTER_FIELDS = ["name","email","password","password_confirmation","locale","timezone"] as const;
 type Dict = Record<string, unknown>;
 type FailureKind = "http" | "network" | "timeout" | "contract" | "csrf" | "busy";
 const record = (value:unknown):value is Dict => !!value && typeof value==="object" && !Array.isArray(value);
@@ -20,7 +23,12 @@ function extractUser(value:SessionUser):SessionUser {
   return {id:value.id,name:value.name,email:value.email,locale:value.locale};
 }
 export class SessionError extends Error {
-  constructor(public readonly kind:FailureKind,public readonly status?:number,public readonly code?:string) {
+  constructor(
+    public readonly kind:FailureKind,
+    public readonly status?:number,
+    public readonly code?:string,
+    public readonly problem?:FormProblem<string>,
+  ) {
     super("Usayd session request failed");this.name="SessionError";
   }
 }
@@ -35,7 +43,11 @@ export function readCsrfCookie(cookieHeader:string):string {
   if(!token||token.length>8192||!/^[!-~]+$/.test(token)||token.includes(";"))throw new SessionError("csrf");
   return token;
 }
-type Options = {locale:SessionLocale;timeoutMs?:number};
+type Options = {
+  locale:SessionLocale;
+  timeoutMs?:number;
+  mapProblem?:(status:number,contentType:string|null,body:unknown,fields:readonly string[],locale:SessionLocale)=>FormProblem<string>;
+};
 // All client instances in this loaded browser module share the session cookie.
 // Serialize login/logout across them, not only within one component instance.
 // This is not a cross-tab lock or a substitute for server-side session controls.
@@ -48,7 +60,7 @@ export function createBrowserSessionClient(options:Options) {
   if(parsed.protocol!=="https:"&&!(parsed.protocol==="http:"&&parsed.hostname==="127.0.0.1"))throw new Error("HTTPS required");
   const timeout=options.timeoutMs??10000;
   if(!Number.isInteger(timeout)||timeout<1||timeout>30000)throw new Error("Invalid timeout");
-  async function request(method:"GET"|"POST",path:string,status:number,body?:Dict,csrf?:string):Promise<unknown> {
+  async function request(method:"GET"|"POST",path:string,status:number,body?:Dict,csrf?:string,fields:readonly string[]=[]):Promise<unknown> {
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),timeout);
     const headers:Record<string,string>={Accept:"application/json","Accept-Language":options.locale};
@@ -59,14 +71,19 @@ export function createBrowserSessionClient(options:Options) {
         ...(body!==undefined?{body:JSON.stringify(body)}:{}),
         credentials:"same-origin",mode:"same-origin",redirect:"error",cache:"no-store",signal:controller.signal});
       if(response.status===204&&status===204)return undefined;
-      const media=response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      const rawType=response.headers.get("content-type");
+      const media=rawType?.split(";")[0].trim().toLowerCase();
       if(!response.ok){
         let code:string|undefined;
+        let problem:FormProblem<string>|undefined;
         if(media==="application/problem+json"){
-          try{const problem:unknown=await response.json();if(record(problem)&&problem.status===response.status&&text(problem.code)&&/^[A-Z][A-Z0-9_]{0,79}$/.test(problem.code))code=problem.code;}
-          catch{/* never expose response body */}
+          try{
+            const raw:unknown=await response.json();
+            if(record(raw)&&raw.status===response.status&&text(raw.code)&&/^[A-Z][A-Z0-9_]{0,79}$/.test(raw.code))code=raw.code;
+            if(fields.length&&options.mapProblem)problem=options.mapProblem(response.status,rawType,raw,fields,options.locale);
+          }catch{/* never expose response body */}
         }
-        throw new SessionError(response.status===419?"csrf":"http",response.status,code);
+        throw new SessionError(response.status===419?"csrf":"http",response.status,code,problem);
       }
       if(response.status!==status||media!=="application/json")throw new SessionError("contract",response.status);
       try{return await response.json() as unknown;}
@@ -94,6 +111,34 @@ export function createBrowserSessionClient(options:Options) {
         if(!record(payload)||!record(payload.data)||payload.data.session_authenticated!==true
           ||["access_token","refresh_token","token_type","expires_in"].some(key=>Object.hasOwn(payload.data as Dict,key))
           ||!user(payload.data.user))throw new SessionError("contract",200);
+        return extractUser(payload.data.user);
+      });
+    },
+    async register(input:RegisterInput):Promise<SessionUser>{
+      if(!text(input.name)||!input.name.trim()||input.name.trim().length>255
+        ||!text(input.email)||!input.email.trim()||input.email.trim().length>255
+        ||!text(input.password)||input.password.length<8||input.password.length>4096
+        ||!text(input.password_confirmation)||input.password_confirmation!==input.password
+        ||(input.locale!==undefined&&!locale(input.locale))
+        ||(input.timezone!==undefined&&(!text(input.timezone)||input.timezone.trim().length>64))) {
+        throw new Error("Invalid registration input");
+      }
+      const tz=input.timezone?.trim();
+      return mutate(async()=>{
+        await request("GET","/sanctum/csrf-cookie",204);
+        const token=readCsrfCookie(document.cookie);
+        const body:Dict={
+          name:input.name.trim(),
+          email:input.email.trim(),
+          password:input.password,
+          password_confirmation:input.password_confirmation,
+          locale:input.locale??options.locale,
+          ...(tz?{timezone:tz}:{}),
+        };
+        const payload=await request("POST","/api/v1/auth/register",201,body,token,REGISTER_FIELDS);
+        if(!record(payload)||!record(payload.data)||payload.data.session_authenticated!==true
+          ||["access_token","refresh_token","token_type","expires_in"].some(key=>Object.hasOwn(payload.data as Dict,key))
+          ||!user(payload.data.user))throw new SessionError("contract",201);
         return extractUser(payload.data.user);
       });
     },

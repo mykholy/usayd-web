@@ -31,3 +31,23 @@ test("route titles and descriptions preserve closed publication policy",()=>{
   assert.equal(m.alternates,undefined);
  }
 });
+
+test("private portal metadata enforces noindex, nofollow, nocache and rejects private canonicals",()=>{
+ for(const locale of ["ar","en"]){
+  const m=ui.prelaunchMetadata(locale,{title:"Portal",description:"Private."});
+  assert.equal(m.robots.index,false);
+  assert.equal(m.robots.follow,false);
+  assert.equal(m.robots.nocache,true);
+  assert.equal(m.robots.googleBot.index,false);
+  assert.equal(m.robots.googleBot.follow,false);
+ }
+ // Public prelaunch crawler boundary uses robots.txt Disallow: / and empty sitemap.
+ const robots=ui.publicationRobots();
+ assert.deepEqual(robots,{rules:{userAgent:"*",disallow:"/"}});
+ assert.equal("sitemap" in robots,false);
+ assert.deepEqual(ui.publicationSitemap(),[]);
+ // Private and auth routes must never produce public canonical URLs.
+ for(const privatePath of ["/register","/learner","/learner/bookings","/learner/subscription","/teacher","/admin"]){
+  assert.throws(()=>ui.publicCanonicalCandidate(privatePath));
+ }
+});
