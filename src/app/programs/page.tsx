@@ -4,6 +4,7 @@ import {PublicShell} from "@/components/layout/shells";
 import {PublicDisplaySettings} from "@/components/publication/display-settings";
 import {plannedPrograms} from "@/lib/publication/planned-programs";
 import {TrackArt} from "@/components/publication/track-art";
+import {LiveCatalogStrip} from "@/components/publication/live-catalog-strip";
 import {readDisplayPreferences} from "@/lib/preferences/server";
 import "../../styles/programs-preview.css";
 
@@ -34,6 +35,7 @@ export default async function ProgramsPage(){
      <div className="program-card-content"><h3 className="u-h3">{track.title}</h3><p className="u-b">{track.description}</p><p className="program-focus"><span>{c.focus}</span>{track.focus}</p><Link className="u-btn s program-detail-link" href={"/programs/"+track.slug} aria-label={(locale==="ar"?"تفاصيل المسار: ":"Explore track: ")+track.title}>{locale==="ar"?"تفاصيل المسار":"Explore track"}</Link></div>
     </li>)}</ul>
    </section>
+   <LiveCatalogStrip locale={locale}/>
    <section className="program-availability" aria-labelledby="availability-title"><div><h2 className="u-h3" id="availability-title">{c.availability}</h2><p className="u-b">{c.note}</p></div><Link href="/" className="u-btn s">{c.back}</Link></section>
   </div>
  </PublicShell>;
