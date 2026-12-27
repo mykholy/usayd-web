@@ -4,6 +4,7 @@ import { Alert, Button, Card, LoadingSkeleton, StatusChip, TextField } from "@/c
 import { createMvpClient, type FeatureFlag, type QueueMetrics } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
 import { classifyPortalError, portalErrorMessage, toPanelKind } from "./portal-mappers";
+import { AdminOperationsTabs } from "./admin-operations-tabs";
 
 const copy = {
   ar: {
@@ -146,6 +147,8 @@ export function AdminConsole({ locale }: { locale: Locale }) {
             </div>
           )}
         </section>
+
+        <AdminOperationsTabs locale={locale} />
       </>
     )}
   </div>;
