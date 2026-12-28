@@ -32,7 +32,8 @@ const copy = {
     reportsCount: "التقارير المنشورة",
     avgEval: "متوسط التقييمات",
     progErr: "تعذر تحميل سجل التقدم.",
-    recentReports: "آخر تقارير الحصص المنشورة",
+    memorization: "الحفظ",
+    tajweed: "التجويد",
   },
   en: {
     title: "Learner dashboard",
@@ -56,7 +57,8 @@ const copy = {
     reportsCount: "Published reports",
     avgEval: "Evaluation averages",
     progErr: "Could not load progress history.",
-    recentReports: "Recent published reports",
+    memorization: "Memorization",
+    tajweed: "Tajweed",
   },
 } as const;
 
@@ -76,6 +78,7 @@ export function LearnerDashboard({ locale, timezone }: { locale: Locale; timezon
     setNotifErr(null);
     setPlanErr(null);
     setActionErr(null);
+    setProgress(null);
     setProgErr(null);
     setTick((k) => k + 1);
   }, []);
@@ -84,19 +87,16 @@ export function LearnerDashboard({ locale, timezone }: { locale: Locale; timezon
     let active = true;
     const cl = createMvpClient({ locale });
     void Promise.all([cl.listBookings(), cl.listSubscriptions()]).then(async ([b, s]) => {
-      const [plansRes, nfRes, prefRes, progRes] = await Promise.allSettled([
+      const [plansRes, nfRes, prefRes] = await Promise.allSettled([
         cl.listPricing(),
         cl.listNotifications(),
         cl.getPreferences(),
-        cl.getMyProgress(),
       ]);
       if (!active) return;
       const plans = plansRes.status === "fulfilled" ? plansRes.value.data : [];
       setPlanErr(plansRes.status === "rejected" ? `${c.planErr} (${portalErrorMessage(locale, plansRes.reason)})` : null);
       if (nfRes.status === "fulfilled") { setNotifs(nfRes.value.data); setNotifErr(null); }
       else { setNotifs([]); setNotifErr(`${c.notifErr} (${portalErrorMessage(locale, nfRes.reason)})`); }
-      if (progRes.status === "fulfilled") { setProgress(progRes.value); setProgErr(null); }
-      else { setProgress(null); setProgErr(`${c.progErr} (${portalErrorMessage(locale, progRes.reason)})`); }
       if (prefRes.status === "fulfilled") setUserTz(resolveUserTimezone(prefRes.value.timezone_id));
       else setUserTz(resolveUserTimezone(timezone));
       setState({ status: "ready", bookings: b.data, subs: s.data, plans });
@@ -104,7 +104,22 @@ export function LearnerDashboard({ locale, timezone }: { locale: Locale; timezon
       if (active) setState({ status: "error", kind: classifyPortalError(e), message: portalErrorMessage(locale, e) });
     });
     return () => { active = false; };
-  }, [locale, timezone, tick, c.planErr, c.notifErr, c.progErr]);
+  }, [locale, timezone, tick, c.planErr, c.notifErr]);
+
+  useEffect(() => {
+    let active = true;
+    const cl = createMvpClient({ locale });
+    void cl.getMyProgress().then((p) => {
+      if (!active) return;
+      setProgress(p);
+      setProgErr(null);
+    }).catch((e) => {
+      if (!active) return;
+      setProgress(null);
+      setProgErr(`${c.progErr} (${portalErrorMessage(locale, e)})`);
+    });
+    return () => { active = false; };
+  }, [locale, tick, c.progErr]);
 
   async function onRead(id: string) {
     setBusy(true);
@@ -160,16 +175,16 @@ export function LearnerDashboard({ locale, timezone }: { locale: Locale; timezon
       <div className="u-split">
         <div className="u-portal-stack">
           <LessonAgenda locale={locale} state={agenda} />
-          {progress && (
+          {state.status === "ready" && progress && !progErr && (
             <Card className="u-portal-card-wrap">
               <h2 className="u-h2">{c.progress}</h2>
               <div className="u-portal-stack" style={{ gap: 8, marginTop: 8 }}>
                 <p className="u-bs"><strong>{c.lessonsCount}:</strong> {progress.totals.lessons_recorded}</p>
-                <p className="u-bs"><strong>{c.attendanceRate}:</strong> {progress.totals.attendance_rate !== null ? `${Math.round(progress.totals.attendance_rate * 100)}%` : "—"}</p>
+                <p className="u-bs"><strong>{c.attendanceRate}:</strong> {progress.totals.attendance_rate !== null ? `${progress.totals.attendance_rate}%` : "—"}</p>
                 <p className="u-bs"><strong>{c.reportsCount}:</strong> {progress.totals.published_reports_count}</p>
-                {progress.evaluation_averages.memorization !== null && (
+                {(progress.evaluation_averages.memorization !== null || progress.evaluation_averages.tajweed !== null || progress.evaluation_averages.fluency !== null || progress.evaluation_averages.participation !== null) && (
                   <p className="u-cap u-muted">
-                    {c.avgEval} — Memorization: {progress.evaluation_averages.memorization}, Tajweed: {progress.evaluation_averages.tajweed}
+                    {c.avgEval} — {c.memorization}: {progress.evaluation_averages.memorization ?? "—"}, {c.tajweed}: {progress.evaluation_averages.tajweed ?? "—"}
                   </p>
                 )}
               </div>
