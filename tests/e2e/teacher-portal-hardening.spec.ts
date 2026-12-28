@@ -52,7 +52,7 @@ test("teacher lesson report handles 409 conflict stale revision gracefully", asy
 
 test("teacher adds and deletes availability slots", async ({ page, context, baseURL }) => {
   await seed(context, baseURL!, "en", "light");
-  const slots: typeof slot[] = [];
+  const slots: { id: string; teacher_id: string; starts_at: string; ends_at: string; status: string }[] = [];
   await page.route("**/api/v1/bookings", (r) => r.fulfill(ok({ data: [] })));
   await page.route("**/api/v1/teacher/availability", async (r) => {
     if (r.request().method() === "POST") {
