@@ -5,21 +5,21 @@ import { createMvpClient, type AdminRecord } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
 import { portalErrorMessage } from "./portal-mappers";
 
-type Resource = "users" | "teachers" | "programs" | "pricing-plans" | "bookings" | "subscriptions" | "payments" | "reports";
-const TABS: readonly Resource[] = ["users", "teachers", "programs", "pricing-plans", "bookings", "subscriptions", "payments", "reports"];
+type Resource = "users" | "teachers" | "programs" | "pricing-plans" | "bookings" | "subscriptions" | "payments" | "reports" | "audit-events";
+const TABS: readonly Resource[] = ["users", "teachers", "programs", "pricing-plans", "bookings", "subscriptions", "payments", "reports", "audit-events"];
 
 const copy = {
   ar: {
     heading: "إدارة العمليات والبيانات", roleAll: "كل الأدوار", roleLearner: "متعلم", roleTeacher: "معلم", roleAdmin: "مدير",
     empty: "لا توجد سجلات بعد.", reasonLbl: "سبب التعديل الإداري (إلزامي)", reasonReq: "أدخل سبب التعديل قبل الإرسال.",
     publish: "نشر / تفعيل", unpublish: "إيقاف", saved: "تم تنفيذ العملية الإدارية بنجاح.", loading: "جارٍ التحميل...",
-    labels: { users: "المستخدمون", teachers: "المعلمون", programs: "البرامج", "pricing-plans": "الباقات", bookings: "الحجوزات", subscriptions: "الاشتراكات", payments: "المدفوعات", reports: "التقارير" },
+    labels: { users: "المستخدمون", teachers: "المعلمون", programs: "البرامج", "pricing-plans": "الباقات", bookings: "الحجوزات", subscriptions: "الاشتراكات", payments: "المدفوعات", reports: "التقارير", "audit-events": "سجل التدقيق" },
   },
   en: {
     heading: "Operations data explorer", roleAll: "All roles", roleLearner: "Learner", roleTeacher: "Teacher", roleAdmin: "Admin",
     empty: "No records found yet.", reasonLbl: "Audit reason (required)", reasonReq: "Enter an audit reason before saving.",
     publish: "Publish / Activate", unpublish: "Unpublish / Pause", saved: "Admin update saved.", loading: "Loading...",
-    labels: { users: "Users", teachers: "Teachers", programs: "Programs", "pricing-plans": "Plans", bookings: "Bookings", subscriptions: "Subscriptions", payments: "Payments", reports: "Reports" },
+    labels: { users: "Users", teachers: "Teachers", programs: "Programs", "pricing-plans": "Plans", bookings: "Bookings", subscriptions: "Subscriptions", payments: "Payments", reports: "Reports", "audit-events": "Audit logs" },
   },
 } as const;
 
@@ -77,8 +77,8 @@ export function AdminOperationsTabs({ locale }: { locale: Locale }) {
       {loading ? <p className="u-bs u-muted">{c.loading}</p> : !rows.length ? <p className="u-bs u-muted">{c.empty}</p> : (
         <ul className="u-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>{rows.map((r, i) => {
           const id = String(r.id ?? i);
-          const title = String(r.title_en ?? r.display_name_en ?? r.name ?? r.code ?? r.plan_code ?? r.email ?? `#${id}`);
-          const sub = [r.email && r.name ? String(r.email) : "", String(r.status ?? r.role ?? r.market_code ?? (r[flagField] ? "active" : "draft"))].filter(Boolean).join(" · ");
+          const title = String(r.action ?? r.title_en ?? r.display_name_en ?? r.name ?? r.code ?? r.plan_code ?? r.email ?? `#${id}`);
+          const sub = [r.subject_type ? `${String(r.subject_type)}#${String(r.subject_id ?? "")}` : "", r.purpose ? String(r.purpose) : "", r.email && r.name ? String(r.email) : "", r.action ? "" : String(r.status ?? r.role ?? r.market_code ?? (r[flagField] ? "active" : "draft"))].filter(Boolean).join(" · ");
           return <li key={id} className="u-li u-portal-booking-item">
             <div><strong><bdi>{title}</bdi></strong><p className="u-cap u-muted"><bdi>#{id} · {sub}</bdi></p></div>
             {mutable && <Button variant="secondary" busy={busyId === id} onClick={() => void toggleFlag(r, flagField)}>{r[flagField] ? c.unpublish : c.publish}</Button>}
