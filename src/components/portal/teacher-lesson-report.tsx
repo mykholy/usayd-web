@@ -78,7 +78,7 @@ export function TeacherLessonReport({ lessonId, locale }: { lessonId: string; lo
     try {
       const saved = await createMvpClient({ locale }).saveLessonReport(
         lessonId,
-        { status, summary, strengths, next_steps, homework, attendance_status },
+        { status, summary, strengths, next_steps, homework, attendance_status, expected_revision: report?.revision ?? 0 },
         keyRef.current.key,
       );
       keyRef.current = null; setReport(saved); setConfirming(false);

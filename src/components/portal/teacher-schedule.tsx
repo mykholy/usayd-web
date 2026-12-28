@@ -9,8 +9,8 @@ import { addMinutesUtcIso, formatLocalDateTime, localInputToUtcIso, resolveUserT
 import { classifyPortalError, mapBookingStatus, portalErrorMessage, toPanelKind } from "./portal-mappers";
 
 const copy = {
-  ar: { title: "جدول المعلم", sub: "اعرض حصصك القادمة وانتقل لتحرير تقاريرها.", reload: "تحديث الجدول", list: "إدارة تقارير الحصص", empty: "لا توجد حصص مجدولة حاليًا.", edit: "تحرير التقرير", denied: "يتطلب هذا القسم حساب معلم.", avail: "أوقات التفرّغ", addSlot: "إضافة موعد متاح", startLbl: "وقت البداية (بالتوقيت المحلي)", durLbl: "المدة", minOpt: "دقيقة", invalidTime: "اختر تاريخًا ووقتًا صالحين.", delSlot: "حذف", noSlots: "لا توجد مواعيد متاحة مضافة.", availErr: "تعذر تحميل أوقات التفرّغ.", attOk: "تم تسجيل الحضور وإكمال الحصة.", present: "حاضر", late: "متأخر", absent: "غائب", classroom: "غرفة الفصل" },
-  en: { title: "Teacher schedule", sub: "Review assigned lessons and open report editors.", reload: "Reload schedule", list: "Lesson reports", empty: "No lessons are scheduled right now.", edit: "Edit report", denied: "A teacher session is required for this workspace.", avail: "Availability slots", addSlot: "Add open slot", startLbl: "Start date & time (local)", durLbl: "Duration", minOpt: "min", invalidTime: "Choose a valid date and time.", delSlot: "Delete", noSlots: "No availability slots added yet.", availErr: "Could not load availability slots.", attOk: "Attendance saved and lesson completed.", present: "Present", late: "Late", absent: "Absent", classroom: "Classroom" },
+  ar: { title: "جدول المعلم", sub: "اعرض حصصك القادمة وانتقل لتحرير تقاريرها.", reload: "تحديث الجدول", list: "إدارة تقارير الحصص", empty: "لا توجد حصص مجدولة حاليًا.", edit: "تحرير التقرير", denied: "يتطلب هذا القسم حساب معلم.", avail: "أوقات التفرّغ", addSlot: "إضافة موعد متاح", startLbl: "وقت البداية (بالتوقيت المحلي)", durLbl: "المدة", minOpt: "دقيقة", invalidTime: "اختر تاريخًا ووقتًا صالحين.", delSlot: "حذف", noSlots: "لا توجد مواعيد متاحة مضافة.", availErr: "تعذر تحميل أوقات التفرّغ.", attOk: "تم تسجيل الحضور وإكمال الحصة.", present: "حاضر", late: "متأخر", absent: "غائب", excused: "بعذر", classroom: "غرفة الفصل" },
+  en: { title: "Teacher schedule", sub: "Review assigned lessons and open report editors.", reload: "Reload schedule", list: "Lesson reports", empty: "No lessons are scheduled right now.", edit: "Edit report", denied: "A teacher session is required for this workspace.", avail: "Availability slots", addSlot: "Add open slot", startLbl: "Start date & time (local)", durLbl: "Duration", minOpt: "min", invalidTime: "Choose a valid date and time.", delSlot: "Delete", noSlots: "No availability slots added yet.", availErr: "Could not load availability slots.", attOk: "Attendance saved and lesson completed.", present: "Present", late: "Late", absent: "Absent", excused: "Excused", classroom: "Classroom" },
 } as const;
 
 type Load = { status: "loading" } | { status: "error"; kind: ReturnType<typeof classifyPortalError>; message: string } | { status: "ready"; bookings: Booking[] };
@@ -59,7 +59,7 @@ export function TeacherSchedule({ locale, timezone }: { locale: Locale; timezone
     try { await createMvpClient({ locale }).deleteTeacherAvailability(id); setSlots((cur) => cur.filter((s) => s.id !== id)); }
     catch (err) { setFb({ tone: "err", message: portalErrorMessage(locale, err) }); } finally { setBusy(false); }
   }
-  async function onAttendance(bookingId: string, status: "present" | "late" | "absent") {
+  async function onAttendance(bookingId: string, status: "present" | "late" | "absent" | "excused") {
     setBusy(true); setFb(null);
     try { await createMvpClient({ locale }).recordLessonAttendance(bookingId, { status }, createIdempotencyKey()); setFb({ tone: "ok", message: c.attOk }); setTick((k) => k + 1); }
     catch (err) { setFb({ tone: "err", message: portalErrorMessage(locale, err) }); } finally { setBusy(false); }
@@ -90,6 +90,7 @@ export function TeacherSchedule({ locale, timezone }: { locale: Locale; timezone
                     <Button variant="secondary" disabled={busy || b.status === "cancelled"} onClick={() => void onAttendance(b.id, "present")}>{c.present}</Button>
                     <Button variant="secondary" disabled={busy || b.status === "cancelled"} onClick={() => void onAttendance(b.id, "late")}>{c.late}</Button>
                     <Button variant="secondary" disabled={busy || b.status === "cancelled"} onClick={() => void onAttendance(b.id, "absent")}>{c.absent}</Button>
+                    <Button variant="secondary" disabled={busy || b.status === "cancelled"} onClick={() => void onAttendance(b.id, "excused")}>{c.excused}</Button>
                     {b.status !== "cancelled" && (
                       <Link className="u-btn g u-portal-link-row" href={`/classroom/${encodeURIComponent(b.id)}`}>{c.classroom}</Link>
                     )}
