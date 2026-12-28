@@ -1,11 +1,8 @@
-export function isStagingLoginEnabled(env: NodeJS.ProcessEnv = process.env, host: string = ""): boolean {
-  if (host.includes("usaydacademy.com") && !host.includes("staging")) {
+export function isStagingLoginEnabled(env: NodeJS.ProcessEnv = process.env, hostHeader: string = ""): boolean {
+  const hostname = hostHeader.split(":")[0].toLowerCase().trim();
+  const allowedStagingHosts = new Set(["localhost", "127.0.0.1", "usayd-web-staging.mavvix.com"]);
+  if (!allowedStagingHosts.has(hostname)) {
     return false;
   }
-  const flag = env.STAGING_LOGIN_ENABLED === "true" || env.NEXT_PUBLIC_STAGING_LOGIN_ENABLED === "true" || env.STAGING_LOGIN === "true";
-  if (!flag) return false;
-  if (env.NODE_ENV === "production" && host.includes("usaydacademy.com")) {
-    return false;
-  }
-  return true;
+  return env.STAGING_LOGIN_ENABLED === "true";
 }
