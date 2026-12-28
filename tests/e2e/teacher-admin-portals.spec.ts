@@ -90,6 +90,31 @@ test("teacher availability error surfaces alert instead of empty state", async (
   await expect(page.getByText("No availability slots added yet.")).toHaveCount(0);
 });
 
+test("teacher schedule hides classroom link on cancelled bookings and shows on confirmed", async ({ page, context, baseURL }) => {
+  await seed(context, baseURL!, "en", "light");
+  const bkConfirmed = { ...bk, id: "bk-conf", status: "confirmed" };
+  const bkCancelled = { ...bk, id: "bk-canc", status: "cancelled" };
+  await page.route("**/api/v1/bookings", (r) => r.fulfill(ok({ data: [bkConfirmed, bkCancelled] })));
+  await page.route("**/api/v1/teacher/availability*", (r) => r.fulfill(ok({ data: [] })));
+  await page.route("**/api/v1/me/preferences", (r) => r.fulfill(ok({ data: { locale: "en", country_code: "EG", timezone_id: "Africa/Cairo" } })));
+  await page.goto("/teacher");
+  await expect(page.getByRole("link", { name: "Classroom" })).toHaveCount(1);
+  await expect(page.locator('a[href="/classroom/bk-conf"]')).toBeVisible();
+  await expect(page.locator('a[href="/classroom/bk-canc"]')).toHaveCount(0);
+});
+
+test("admin operations tabs supports audit events explorer", async ({ page, context, baseURL }) => {
+  await seed(context, baseURL!, "en", "light");
+  await page.route("**/api/v1/admin/feature-flags", (r) => r.fulfill(ok({ data: [flag] })));
+  await page.route("**/api/v1/admin/audit-events", (r) => r.fulfill(ok({ data: [{ id: "aud-1", action: "feature_flag.updated", subject_type: "FeatureFlag", subject_id: "checkout_enabled" }] })));
+  await page.route("**/api/v1/queue/metrics", (r) => r.fulfill(ok(metrics)));
+  await page.goto("/admin");
+  await expect(page.getByRole("tab", { name: "Audit logs" })).toBeVisible();
+  await page.getByRole("tab", { name: "Audit logs" }).click();
+  await expect(page.getByText("feature_flag.updated")).toBeVisible();
+  await audit(page);
+});
+
 test("admin console fails closed on 403 access denied", async ({ page, context, baseURL }) => {
   await seed(context, baseURL!, "en", "light");
   await page.route("**/api/v1/admin/feature-flags", (r) => r.fulfill(prob(403)));
@@ -99,3 +124,4 @@ test("admin console fails closed on 403 access denied", async ({ page, context, 
   await expect(page.getByText("pending_jobs")).toHaveCount(0);
   await audit(page);
 });
+
