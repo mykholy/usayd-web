@@ -15,6 +15,9 @@ const copy = {
 
 type Load = { status: "loading" } | { status: "error"; kind: ReturnType<typeof classifyPortalError>; message: string } | { status: "ready"; bookings: Booking[] };
 
+/**
+ * TeacherSchedule component (USYD-533): Manages teacher schedule, availability slots, attendance, and classroom links.
+ */
 export function TeacherSchedule({ locale, timezone }: { locale: Locale; timezone?: string }) {
   const c = copy[locale];
   const [state, setState] = useState<Load>({ status: "loading" }), [tick, setTick] = useState(0);
