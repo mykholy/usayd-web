@@ -6,40 +6,62 @@ import { SubscriptionSummary } from "@/components/journey/subscription-summary";
 import { Alert, Button, Card } from "@/components/ui/primitives";
 import { createMvpClient, normalizeUtcIso, type AppNotification, type Booking, type PricingPlan, type Subscription } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
+import { formatLocalDateTime, resolveUserTimezone } from "@/lib/preferences/timezone";
 import { classifyPortalError, mapBookingStatus, mapSubscriptionState, portalErrorMessage, toPanelKind } from "./portal-mappers";
 
 const copy = {
-  ar: { title: "لوحة المتعلم", sub: "حصصك واشتراكك الحالي.", book: "احجز حصة جديدة", plan: "الاشتراك والتسعير", open: "تفاصيل الحصة", retry: "تحديث", links: "روابط الحصص", login: "يلزم تسجيل الدخول.", notifs: "الإشعارات", noNotifs: "لا توجد إشعارات حالياً.", markRead: "تحديد كمقروء" },
-  en: { title: "Learner dashboard", sub: "Your lessons and subscription.", book: "Book a lesson", plan: "Subscription & pricing", open: "Lesson details", retry: "Reload", links: "Lesson shortcuts", login: "Sign in to load data.", notifs: "Notifications", noNotifs: "No notifications right now.", markRead: "Mark read" },
+  ar: { title: "لوحة المتعلم", sub: "حصصك واشتراكك الحالي.", book: "احجز حصة جديدة", plan: "الاشتراك والتسعير", open: "تفاصيل الحصة", retry: "تحديث", links: "روابط الحصص", login: "يلزم تسجيل الدخول.", notifs: "الإشعارات", noNotifs: "لا توجد إشعارات حالياً.", markRead: "تحديد كمقروء", markAllRead: "تحديد الكل كمقروء", notifErr: "تعذر تحميل الإشعارات.", notifActErr: "تعذر تحديث حالة الإشعار.", planErr: "تعذر تحميل تفاصيل الأسعار." },
+  en: { title: "Learner dashboard", sub: "Your lessons and subscription.", book: "Book a lesson", plan: "Subscription & pricing", open: "Lesson details", retry: "Reload", links: "Lesson shortcuts", login: "Sign in to load data.", notifs: "Notifications", noNotifs: "No notifications right now.", markRead: "Mark read", markAllRead: "Mark all read", notifErr: "Could not load notifications.", notifActErr: "Could not update notification status.", planErr: "Could not load pricing details." },
 } as const;
 type Load = { status: "loading" } | { status: "error"; kind: ReturnType<typeof classifyPortalError>; message: string } | { status: "ready"; bookings: Booking[]; subs: Subscription[]; plans: PricingPlan[] };
-export function LearnerDashboard({ locale, timezone = "UTC" }: { locale: Locale; timezone?: string }) {
+export function LearnerDashboard({ locale, timezone }: { locale: Locale; timezone?: string }) {
   const c = copy[locale];
   const [state, setState] = useState<Load>({ status: "loading" }), [tick, setTick] = useState(0);
-  const [notifs, setNotifs] = useState<AppNotification[]>([]);
-  const reload = useCallback(() => { setState({ status: "loading" }); setTick((k) => k + 1); }, []);
+  const [notifs, setNotifs] = useState<AppNotification[]>([]), [notifErr, setNotifErr] = useState<string | null>(null);
+  const [planErr, setPlanErr] = useState<string | null>(null), [actionErr, setActionErr] = useState<string | null>(null);
+  const [userTz, setUserTz] = useState<string>(() => resolveUserTimezone(timezone));
+  const [busy, setBusy] = useState(false);
+  const reload = useCallback(() => { setState({ status: "loading" }); setNotifErr(null); setPlanErr(null); setActionErr(null); setTick((k) => k + 1); }, []);
   useEffect(() => {
     let active = true; const cl = createMvpClient({ locale });
     void Promise.all([cl.listBookings(), cl.listSubscriptions()]).then(async ([b, s]) => {
-      const [plans, nf] = await Promise.all([
-        cl.listPricing().then((r) => r.data).catch(() => [] as PricingPlan[]),
-        cl.listNotifications().then((r) => r.data).catch(() => [] as AppNotification[]),
+      const [plansRes, nfRes, prefRes] = await Promise.allSettled([
+        cl.listPricing(),
+        cl.listNotifications(),
+        cl.getPreferences(),
       ]);
-      if (active) { setNotifs(nf); setState({ status: "ready", bookings: b.data, subs: s.data, plans }); }
+      if (!active) return;
+      const plans = plansRes.status === "fulfilled" ? plansRes.value.data : [];
+      setPlanErr(plansRes.status === "rejected" ? `${c.planErr} (${portalErrorMessage(locale, plansRes.reason)})` : null);
+      if (nfRes.status === "fulfilled") { setNotifs(nfRes.value.data); setNotifErr(null); }
+      else { setNotifs([]); setNotifErr(`${c.notifErr} (${portalErrorMessage(locale, nfRes.reason)})`); }
+      if (prefRes.status === "fulfilled") setUserTz(resolveUserTimezone(prefRes.value.timezone_id));
+      else setUserTz(resolveUserTimezone(timezone));
+      setState({ status: "ready", bookings: b.data, subs: s.data, plans });
     }).catch((e) => { if (active) setState({ status: "error", kind: classifyPortalError(e), message: portalErrorMessage(locale, e) }); });
     return () => { active = false; };
-  }, [locale, tick]);
+  }, [locale, timezone, tick, c.notifErr, c.planErr]);
 
   async function onRead(id: string) {
+    setBusy(true); setActionErr(null);
     try {
       const updated = await createMvpClient({ locale }).markNotificationRead(id);
       setNotifs((cur) => cur.map((n) => n.id === id ? updated : n));
-    } catch { /* keep current list on transient error */ }
+    } catch (e) { setActionErr(`${c.notifActErr} (${portalErrorMessage(locale, e)})`); } finally { setBusy(false); }
+  }
+  async function onMarkAllRead() {
+    setBusy(true); setActionErr(null);
+    try {
+      await createMvpClient({ locale }).markAllNotificationsRead();
+      const nowIso = new Date().toISOString();
+      setNotifs((cur) => cur.map((n) => n.read_at ? n : { ...n, read_at: nowIso }));
+    } catch (e) { setActionErr(`${c.notifActErr} (${portalErrorMessage(locale, e)})`); } finally { setBusy(false); }
   }
 
+  const unreadCount = notifs.filter((n) => !n.read_at).length;
   const agenda = state.status !== "ready"
     ? { kind: state.status === "loading" ? "loading" as const : toPanelKind(state.kind) }
-    : { kind: "ready" as const, timezone, entries: state.bookings.flatMap((b) => { const s = normalizeUtcIso(b.starts_at), e = normalizeUtcIso(b.ends_at); return s && e ? [{ id: b.id, title: locale === "ar" ? `حصة #${b.id}` : `Lesson #${b.id}`, startsAtUtc: s, endsAtUtc: e, status: mapBookingStatus(b.status) }] : []; }) };
+    : { kind: "ready" as const, timezone: userTz, entries: state.bookings.flatMap((b) => { const s = normalizeUtcIso(b.starts_at), e = normalizeUtcIso(b.ends_at); return s && e ? [{ id: b.id, title: locale === "ar" ? `حصة #${b.id}` : `Lesson #${b.id}`, startsAtUtc: s, endsAtUtc: e, status: mapBookingStatus(b.status) }] : []; }) };
   const sub = state.status !== "ready" ? { kind: state.status === "loading" ? "loading" as const : toPanelKind(state.kind) } : mapSubscriptionState(locale, state.subs[0] ?? null, state.plans);
 
   return <div className="u-portal-stack">
@@ -52,24 +74,30 @@ export function LearnerDashboard({ locale, timezone = "UTC" }: { locale: Locale;
       </div>
     </header>
     {state.status === "error" && <Alert tone={toPanelKind(state.kind) === "denied" ? "lock" : "err"} title={state.message} icon="!">{state.kind === "unauthenticated" && <p className="u-bs">{c.login}</p>}</Alert>}
+    {planErr && state.status === "ready" && <Alert tone="warn" title={planErr} icon="!" />}
     <div className="u-split">
       <div className="u-portal-stack">
         <LessonAgenda locale={locale} state={agenda} />
         {state.status === "ready" && state.bookings.length > 0 && <Card className="u-portal-card-wrap"><h2 className="u-h2">{c.links}</h2>
           <ul className="u-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>{state.bookings.map((b) => <li key={b.id} className="u-li u-portal-booking-item">
-            <span>{locale === "ar" ? `حصة #${b.id}` : `Lesson #${b.id}`} · <bdi>{b.status}</bdi></span>
+            <div><strong>{locale === "ar" ? `حصة #${b.id}` : `Lesson #${b.id}`}</strong><p className="u-cap u-muted"><bdi>{formatLocalDateTime(b.starts_at, locale, userTz)}</bdi> · <bdi>{b.status}</bdi></p></div>
             <Link className="u-btn s u-portal-link-row" href={`/learner/lessons/${encodeURIComponent(b.id)}`}>{c.open}</Link>
           </li>)}</ul>
         </Card>}
       </div>
       <div className="u-portal-stack">
         <SubscriptionSummary locale={locale} state={sub} />
-        {state.status === "ready" && <Card className="u-portal-card-wrap"><h2 className="u-h2">{c.notifs}</h2>
-          {!notifs.length ? <p className="u-bs u-muted">{c.noNotifs}</p> : (
+        {state.status === "ready" && <Card className="u-portal-card-wrap">
+          <div className="u-between">
+            <h2 className="u-h2">{c.notifs}</h2>
+            {unreadCount > 0 && !notifErr && <Button variant="secondary" disabled={busy} onClick={() => void onMarkAllRead()}>{c.markAllRead}</Button>}
+          </div>
+          {actionErr && <Alert tone="err" title={actionErr} icon="!" />}
+          {notifErr ? <Alert tone="err" title={notifErr} icon="!" /> : !notifs.length ? <p className="u-bs u-muted">{c.noNotifs}</p> : (
             <ul className="u-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>{notifs.map((n) => (
               <li key={n.id} className="u-li u-portal-booking-item">
                 <div><strong>{locale === "ar" ? n.title_ar : n.title_en}</strong><p className="u-cap u-muted">{locale === "ar" ? n.body_ar : n.body_en}</p></div>
-                {!n.read_at && <Button variant="secondary" onClick={() => void onRead(n.id)}>{c.markRead}</Button>}
+                {!n.read_at && <Button variant="secondary" disabled={busy} onClick={() => void onRead(n.id)}>{c.markRead}</Button>}
               </li>
             ))}</ul>
           )}

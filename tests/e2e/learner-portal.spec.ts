@@ -27,6 +27,8 @@ for (const locale of ["ar", "en"] as const) {
     await page.route("**/api/v1/subscriptions", (r) => r.fulfill(ok({ data: [sub] })));
     await page.route("**/api/v1/public/pricing*", (r) => r.fulfill(ok({ data: [plan], meta: {} })));
     await page.route("**/api/v1/public/markets", (r) => r.fulfill(ok({ data: [market], meta: { locale, count: 1 } })));
+    await page.route("**/api/v1/me/notifications", (r) => r.fulfill(ok({ data: [], meta: { total: 0, unread_count: 0 } })));
+    await page.route("**/api/v1/me/preferences", (r) => r.fulfill(ok({ data: { locale, country_code: "EG", timezone_id: "Africa/Cairo" } })));
     await page.route("**/api/v1/booking/available-slots*", (r) => r.fulfill(ok({ data: [slot] })));
     await page.route("**/api/v1/lessons/bk-1/report", (r) => r.fulfill(prob(404)));
     await page.route("**/api/v1/lessons/bk-1/join", (r) => r.fulfill(ok({ data: { booking_id: "bk-1", can_join: true, window_status: "open", starts_at: bk.starts_at, ends_at: bk.ends_at, meeting_url: "https://meet.example.invalid/room" } })));
@@ -34,7 +36,7 @@ for (const locale of ["ar", "en"] as const) {
     await page.goto("/learner");
     await expect(page.locator("html")).toHaveAttribute("dir", ar ? "rtl" : "ltr");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    await expect(page.getByText("Quran 4 Lessons")).toBeVisible(); await audit(page);
+    await expect(page.getByText("Quran 4 Lessons")).toBeVisible(); await expect(page.getByText("Africa/Cairo")).toBeVisible(); await audit(page);
     await page.goto("/learner/bookings"); await page.getByRole("radio").first().check();
     await page.getByRole("button", { name: ar ? "تأكيد حجز الموعد" : "Confirm booking" }).click();
     await expect(page.getByRole("status").filter({ hasText: ar ? "تم تأكيد الحجز" : "confirmed" })).toBeVisible();
@@ -50,13 +52,21 @@ for (const locale of ["ar", "en"] as const) {
   });
 }
 
-test("learner portal empty, 401 and 409 states", async ({ page, context, baseURL }) => {
+test("learner portal empty, 401, 409 and notification error states", async ({ page, context, baseURL }) => {
   await seed(context, baseURL!, "en", "light");
   await page.route("**/api/v1/bookings", (r) => r.fulfill(prob(401)));
   await page.route("**/api/v1/subscriptions", (r) => r.fulfill(prob(401)));
   await page.goto("/learner"); await expect(page.getByText("Sign in to access this page.")).toBeVisible();
   await page.unroute("**/api/v1/bookings");
+  await page.unroute("**/api/v1/subscriptions");
   await page.route("**/api/v1/bookings", (r) => r.fulfill(r.request().method() === "POST" ? prob(409) : ok({ data: [] })));
+  await page.route("**/api/v1/subscriptions", (r) => r.fulfill(ok({ data: [] })));
+  await page.route("**/api/v1/public/pricing*", (r) => r.fulfill(ok({ data: [plan], meta: {} })));
+  await page.route("**/api/v1/me/notifications", (r) => r.fulfill(prob(500)));
+  await page.route("**/api/v1/me/preferences", (r) => r.fulfill(ok({ data: { locale: "en", country_code: "EG", timezone_id: "Africa/Cairo" } })));
+  await page.goto("/learner");
+  await expect(page.getByRole("alert").filter({ hasText: "Could not load notifications." })).toBeVisible();
+  await expect(page.getByText("No notifications right now.")).toHaveCount(0);
   await page.route("**/api/v1/booking/available-slots*", (r) => r.fulfill(ok({ data: [slot] })));
   await page.goto("/learner/bookings"); await expect(page.getByText("No bookings recorded yet.")).toBeVisible();
   await page.getByRole("radio").first().check(); await page.getByRole("button", { name: "Confirm booking" }).click();

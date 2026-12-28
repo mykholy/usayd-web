@@ -19,6 +19,8 @@ export type SubscriptionMutation = { id: string; status: string; credits_remaini
 export type CheckoutQuote = { plan_code: string; market_code: string; currency_code: string; fraction_digits: number; subtotal_minor: number; discount_minor: number; tax_minor: number; total_minor: number; checkout_enabled: false; expires_at: string };
 export type SandboxCheckout = { transaction_id: string; provider: string; status: string; plan_code: string; market_code: string; amount_minor: number; currency_code: string };
 export type AppNotification = { id: string; type: string; title_ar: string; title_en: string; body_ar: string; body_en: string; read_at: string | null; created_at: string | null };
+export type RegionalPreferences = { locale: string; country_code: string | null; timezone_id: string };
+export type BulkReadResult = { marked_count: number; unread_count: number };
 export type FeatureFlag = { key: string; enabled: boolean; description: string; updated_at: string };
 export type QueueMetrics = Record<string, unknown>;
 export type AdminRecord = Record<string, unknown>;
@@ -74,6 +76,8 @@ const S_FL = spec("key:s enabled:b description:s updated_at:s");
 const S_ATT = spec("id:id booking_id:id status:s notes:s? marked_at:s?");
 const S_LK = spec("url:s room:s token:s role:s recording_enabled:b");
 const S_NT = spec("id:id type:s title_ar:s title_en:s body_ar:s body_en:s read_at:s? created_at:s?");
+const S_PF = spec("locale:s country_code:s? timezone_id:s");
+const S_BR = spec("marked_count:i0 unread_count:i0");
 const S_SC = spec("transaction_id:id provider:s status:s plan_code:s market_code:s amount_minor:i currency_code:s");
 const S_SM = spec("id:id status:s credits_remaining:i0 current_period_end:s? refund_requested:b");
 const parseJoin = (v: unknown): LessonJoin | null => {
@@ -194,6 +198,8 @@ export function createMvpClient(opts: MvpClientOptions) {
     requestSubscriptionRefund: (id: string, key: string, reason?: string) => { assertKey(key); return req("POST", `/api/v1/subscriptions/${seg(id)}/refund-request`, one((v) => check<SubscriptionMutation>(v, S_SM)), { body: reason ? { reason } : {}, key }); },
     listNotifications: () => req("GET", "/api/v1/me/notifications", many((v) => check<AppNotification>(v, S_NT))),
     markNotificationRead: (id: string) => req("POST", `/api/v1/me/notifications/${seg(id)}/read`, one((v) => check<AppNotification>(v, S_NT)), { body: {} }),
+    markAllNotificationsRead: (ids?: number[]) => req("POST", "/api/v1/me/notifications/read", one((v) => check<BulkReadResult>(v, S_BR)), { body: ids?.length ? { ids } : {} }),
+    getPreferences: () => req("GET", "/api/v1/me/preferences", one((v) => check<RegionalPreferences>(v, S_PF))),
     listAdminResource: (res: "users" | "programs" | "pricing-plans" | "teachers" | "bookings" | "subscriptions" | "payments" | "reports", q?: Record<string, string | undefined>) => req("GET", `/api/v1/admin/${res}${qs(q)}`, many((v) => rec(v) ? (v as AdminRecord) : null)),
     createAdminProgram: (body: Dict, reason: string) => adminMut("POST", "/api/v1/admin/programs", body, reason),
     updateAdminProgram: (id: string, body: Dict, reason: string) => adminMut("PUT", `/api/v1/admin/programs/${seg(id)}`, body, reason),

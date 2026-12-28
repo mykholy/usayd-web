@@ -5,6 +5,7 @@ import { BookingTimeSelection, type BookingTimeState } from "@/components/journe
 import { Alert, Button, Card } from "@/components/ui/primitives";
 import { createIdempotencyKey, createMvpClient, normalizeUtcIso, type AvailableSlot, type Booking } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
+import { formatLocalDateTime, resolveUserTimezone } from "@/lib/preferences/timezone";
 import { classifyPortalError, portalErrorMessage, toPanelKind } from "./portal-mappers";
 
 const copy = {
@@ -12,20 +13,23 @@ const copy = {
   en: { sub: "Choose an available slot and confirm.", confirm: "Confirm booking", refresh: "Refresh slots", pick: "Select a slot first.", ok: "Booking confirmed successfully.", list: "My current bookings", empty: "No bookings recorded yet.", open: "Lesson details", loading: "Loading bookings..." },
 } as const;
 
-export function LearnerBookings({ locale, learnerZone = "UTC" }: { locale: Locale; learnerZone?: string }) {
+export function LearnerBookings({ locale, learnerZone }: { locale: Locale; learnerZone?: string }) {
   const c = copy[locale];
   const [slotState, setSlotState] = useState<BookingTimeState>({ kind: "loading" }), [rawSlots, setRawSlots] = useState<AvailableSlot[]>([]);
   const [bookings, setBookings] = useState<Booking[] | null>(null), [bErr, setBErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const [userTz, setUserTz] = useState<string>(() => resolveUserTimezone(learnerZone));
   const [fb, setFb] = useState<{ tone: "ok" | "err" | "warn"; message: string } | null>(null), [tick, setTick] = useState(0);
   const keyRef = useRef<{ slotId: string; key: string } | null>(null);
   const reload = useCallback(() => { setSlotState({ kind: "loading" }); setBErr(null); setTick((k) => k + 1); }, []);
   useEffect(() => {
     let active = true; const cl = createMvpClient({ locale });
-    void Promise.allSettled([cl.listAvailableSlots(), cl.listBookings()]).then(([sr, br]) => {
+    void Promise.allSettled([cl.listAvailableSlots(), cl.listBookings(), cl.getPreferences()]).then(([sr, br, pr]) => {
       if (!active) return;
+      const tz = pr.status === "fulfilled" ? resolveUserTimezone(pr.value.timezone_id) : resolveUserTimezone(learnerZone);
+      setUserTz(tz);
       if (sr.status === "fulfilled") {
         const slots = sr.value.data.flatMap((s) => { const a = normalizeUtcIso(s.starts_at), b = normalizeUtcIso(s.ends_at); return a && b ? [{ id: s.id, startsAtUtc: a, endsAtUtc: b }] : []; });
-        setRawSlots(sr.value.data); setSlotState(slots.length ? { kind: "ready", zones: { learnerZone, teacherZone: "UTC" }, slots } : { kind: "empty" });
+        setRawSlots(sr.value.data); setSlotState(slots.length ? { kind: "ready", zones: { learnerZone: tz, teacherZone: "UTC" }, slots } : { kind: "empty" });
       } else { const k = classifyPortalError(sr.reason); setRawSlots([]); setSlotState({ kind: k === "conflict" ? "conflict" : toPanelKind(k) }); setFb({ tone: "err", message: portalErrorMessage(locale, sr.reason) }); }
       if (br.status === "fulfilled") setBookings(br.value.data); else { setBookings([]); setBErr(portalErrorMessage(locale, br.reason)); }
     });
@@ -60,7 +64,7 @@ export function LearnerBookings({ locale, learnerZone = "UTC" }: { locale: Local
       {bErr && <Alert tone="err" title={bErr} icon="!" />}
       {bookings !== null && !bErr && !bookings.length && <p className="u-bs u-muted">{c.empty}</p>}
       {bookings && bookings.length > 0 && <ul className="u-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>{bookings.map((b) => <li key={b.id} className="u-li u-portal-booking-item">
-        <div><strong>{locale === "ar" ? `حصة #${b.id}` : `Lesson #${b.id}`}</strong><p className="u-cap"><bdi>{b.starts_at}</bdi> · <bdi>{b.status}</bdi></p></div>
+        <div><strong>{locale === "ar" ? `حصة #${b.id}` : `Lesson #${b.id}`}</strong><p className="u-cap u-muted"><bdi>{formatLocalDateTime(b.starts_at, locale, userTz)}</bdi> · <bdi>{b.status}</bdi></p></div>
         <Link className="u-btn s u-portal-link-row" href={`/learner/lessons/${encodeURIComponent(b.id)}`}>{c.open}</Link>
       </li>)}</ul>}
     </Card>
