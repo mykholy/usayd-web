@@ -1,9 +1,10 @@
 import Link from "next/link";
-import {cookies} from "next/headers";
+import {headers} from "next/headers";
 import {prelaunchMetadata} from "@/lib/publication/seo";
 import {AuthShell} from "@/components/layout/shells";
 import {Button} from "@/components/ui/primitives";
 import {BrowserLoginForm} from "@/components/journey/browser-login-form";
+import {isStagingLoginEnabled} from "@/lib/publication/staging-auth";
 import {messages} from "@/lib/preferences/display";
 import {readDisplayPreferences} from "@/lib/preferences/server";
 import {setLocale,setTheme} from "../display-actions";
@@ -31,20 +32,11 @@ export async function generateMetadata(){
  return prelaunchMetadata(locale,{title:copy[locale].title,description:copy[locale].closed});
 }
 
-export default async function LoginPage({
- searchParams,
-}: {
- searchParams?: Promise<{ staging?: string }>;
-}){
- const sp = searchParams ? await searchParams : {};
+export default async function LoginPage(){
  const {locale,theme}=await readDisplayPreferences();
- const cookieStore = await cookies();
- const stagingLoginEnabled =
-  process.env.NEXT_PUBLIC_STAGING_LOGIN_ENABLED === "true" ||
-  process.env.STAGING_LOGIN === "true" ||
-  sp.staging === "1" ||
-  cookieStore.get("usayd_staging_session") !== undefined ||
-  cookieStore.get("usayd_staging_login")?.value === "true";
+ const headerList = await headers();
+ const host = headerList.get("host") ?? "";
+ const stagingLoginEnabled = isStagingLoginEnabled(process.env, host);
 
  const c=copy[locale],m=messages[locale];
  return <AuthShell locale={locale} brandContent={<div className="login-brand-content"><LoginArt/><div className="login-brand-copy"><p className="login-eyebrow">{c.eyebrow}</p><p className="login-brand-headline">{c.headline}</p><p className="login-brand-description">{c.description}</p></div></div>}>

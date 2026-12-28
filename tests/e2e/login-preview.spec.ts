@@ -45,11 +45,14 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
  });
 }
 
-test("interactive staging login mode renders BrowserLoginForm when staging is enabled", async ({page, baseURL}) => {
+test("closed login screen remains closed even if ?staging=1 or staging cookies are passed", async ({page, context, baseURL}) => {
   if(!baseURL) throw Error("Missing local origin");
+  await context.addCookies([
+    { name: "usayd_staging_login", value: "true", url: baseURL },
+    { name: "usayd_staging_session", value: "forged", url: baseURL },
+  ]);
   await page.goto("/login?staging=1");
   await expect(page).toHaveURL(/\/login\?staging=1$/);
-  await expect(page.locator("input[name=email]")).toBeVisible();
-  await expect(page.locator("input[name=password]")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Sign in|تسجيل الدخول/, exact: true })).toBeEnabled();
+  await expect(page.getByRole("status")).toContainText(/Sign in is currently unavailable|تسجيل الدخول غير متاح حاليًا/);
+  await expect(page.getByRole("button", { name: /Sign in|تسجيل الدخول/, exact: true })).toBeDisabled();
 });
