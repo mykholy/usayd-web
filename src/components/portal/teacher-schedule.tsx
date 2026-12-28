@@ -87,7 +87,9 @@ export function TeacherSchedule({ locale, timezone }: { locale: Locale; timezone
                     <Button variant="secondary" disabled={busy || b.status === "cancelled"} onClick={() => void onAttendance(b.id, "present")}>{c.present}</Button>
                     <Button variant="secondary" disabled={busy || b.status === "cancelled"} onClick={() => void onAttendance(b.id, "late")}>{c.late}</Button>
                     <Button variant="secondary" disabled={busy || b.status === "cancelled"} onClick={() => void onAttendance(b.id, "absent")}>{c.absent}</Button>
-                    <Link className="u-btn g u-portal-link-row" href={`/classroom/${encodeURIComponent(b.id)}`}>{c.classroom}</Link>
+                    {b.status !== "cancelled" && (
+                      <Link className="u-btn g u-portal-link-row" href={`/classroom/${encodeURIComponent(b.id)}`}>{c.classroom}</Link>
+                    )}
                     <Link className="u-btn p u-portal-link-row" href={`/teacher/lessons/${encodeURIComponent(b.id)}/report`}>{c.edit}</Link>
                   </div>
                 </li>
