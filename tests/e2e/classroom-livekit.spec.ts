@@ -16,6 +16,22 @@ async function mockClassroomApi(
 ) {
   let draftRevision = 1;
   let staleThrown = false;
+  let savedReport: Record<string, unknown> | null =
+    opts.role === "learner"
+      ? {
+          id: "5",
+          booking_id: LESSON_ID,
+          status: "published",
+          summary: "Clear recitation practice.",
+          strengths: "Steady pacing",
+          next_steps: "Review verses 1-5",
+          homework: "Practice twice daily",
+          attendance_status: "present",
+          evaluation: { memorization: 5, tajweed: 4, fluency: 4, participation: 5, passages: [] },
+          revision: 2,
+          published_at: "2026-12-28T15:40:00Z",
+        }
+      : null;
 
   await page.route("**/api/v1/me/preferences", (route) =>
     route.fulfill({
@@ -94,48 +110,36 @@ async function mockClassroomApi(
     if (route.request().method() === "POST") {
       const body = route.request().postDataJSON() as Record<string, unknown>;
       draftRevision += 1;
+      savedReport = {
+        id: "5",
+        booking_id: LESSON_ID,
+        status: body.status,
+        summary: body.summary,
+        strengths: body.strengths ?? null,
+        next_steps: body.next_steps ?? null,
+        homework: body.homework ?? null,
+        attendance_status: body.attendance_status,
+        evaluation: body.evaluation ?? null,
+        revision: draftRevision,
+        published_at: body.status === "published" ? "2026-12-28T15:40:00Z" : null,
+      };
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          data: {
-            id: "5",
-            booking_id: LESSON_ID,
-            status: body.status,
-            summary: body.summary,
-            strengths: body.strengths ?? null,
-            next_steps: body.next_steps ?? null,
-            homework: body.homework ?? null,
-            attendance_status: body.attendance_status,
-            evaluation: body.evaluation ?? null,
-            revision: draftRevision,
-            published_at: body.status === "published" ? "2026-12-28T15:40:00Z" : null,
-          },
-        }),
+        body: JSON.stringify({ data: savedReport }),
+      });
+    }
+    if (!savedReport) {
+      return route.fulfill({
+        status: 404,
+        contentType: "application/problem+json",
+        body: JSON.stringify({ status: 404, title: "Not found" }),
       });
     }
     return route.fulfill({
-      status: opts.role === "learner" ? 200 : 404,
-      contentType: opts.role === "learner" ? "application/json" : "application/problem+json",
-      body: JSON.stringify(
-        opts.role === "learner"
-          ? {
-              data: {
-                id: "5",
-                booking_id: LESSON_ID,
-                status: "published",
-                summary: "Clear recitation practice.",
-                strengths: "Steady pacing",
-                next_steps: "Review verses 1-5",
-                homework: "Practice twice daily",
-                attendance_status: "present",
-                evaluation: { memorization: 5, tajweed: 4, fluency: 4, participation: 5, passages: [] },
-                revision: 2,
-                published_at: "2026-12-28T15:40:00Z",
-              },
-            }
-          : { status: 404, title: "Not found" },
-      ),
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: savedReport }),
     });
   });
 
@@ -150,24 +154,23 @@ async function mockClassroomApi(
     }
     const body = route.request().postDataJSON() as Record<string, unknown>;
     draftRevision += 1;
+    savedReport = {
+      id: "5",
+      booking_id: LESSON_ID,
+      status: "draft",
+      summary: body.summary,
+      strengths: body.strengths ?? null,
+      next_steps: body.next_steps ?? null,
+      homework: body.homework ?? null,
+      attendance_status: body.attendance_status,
+      evaluation: body.evaluation ?? null,
+      revision: draftRevision,
+      published_at: null,
+    };
     return route.fulfill({
       status: 201,
       contentType: "application/json",
-      body: JSON.stringify({
-        data: {
-          id: "5",
-          booking_id: LESSON_ID,
-          status: "draft",
-          summary: body.summary,
-          strengths: body.strengths ?? null,
-          next_steps: body.next_steps ?? null,
-          homework: body.homework ?? null,
-          attendance_status: body.attendance_status,
-          evaluation: body.evaluation ?? null,
-          revision: draftRevision,
-          published_at: null,
-        },
-      }),
+      body: JSON.stringify({ data: savedReport }),
     });
   });
 
@@ -264,6 +267,24 @@ async function mockClassroomApi(
     });
   });
 
+  await page.route("**/api/v1/me", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        data: {
+          id: opts.role === "teacher" ? "1" : "2",
+          name: opts.role === "teacher" ? "Teacher User" : "Learner User",
+          email: opts.role === "teacher" ? "teacher@test.invalid" : "learner@test.invalid",
+          locale: "ar",
+          timezone: "Africa/Cairo",
+          roles: [opts.role],
+          verification_status: "verified",
+        },
+      }),
+    }),
+  );
+
   await page.route(`**/api/v1/lessons/${LESSON_ID}/leave`, (route) =>
     route.fulfill({
       status: 200,
@@ -320,4 +341,117 @@ test("classroom denies unauthorized participant (403) without leaking room detai
 
   await page.goto(`/classroom/${LESSON_ID}`);
   await expect(page.getByText(/لا تملك صلاحية|You do not have permission/).first()).toBeVisible();
+});
+
+test("classroom handles denied device permissions gracefully and preserves listen-only join", async ({ page }) => {
+  await page.context().addCookies([{ name: "XSRF-TOKEN", value: "test-csrf", domain: "127.0.0.1", path: "/" }]);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: () => Promise.reject(Object.assign(new Error("Permission denied"), { name: "NotAllowedError" })),
+        enumerateDevices: () => Promise.resolve([]),
+      },
+    });
+  });
+  await mockClassroomApi(page, { role: "learner", providerStatus: "unavailable" });
+
+  await page.goto(`/classroom/${LESSON_ID}`);
+  await page.getByRole("button", { name: /Check mic & camera|فحص الميكروفون والكاميرا/ }).click();
+  await expect(page.getByText(/permission was denied|تم رفض إذن الميكروفون/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Join live classroom|دخول الفصل المباشر/ })).toBeEnabled();
+});
+
+test("teacher saves evaluation draft, handles 409 stale revision conflict, reloads, publishes, and sees localized progress", async ({ page }) => {
+  await page.context().addCookies([{ name: "XSRF-TOKEN", value: "test-csrf", domain: "127.0.0.1", path: "/" }]);
+  await mockClassroomApi(page, { role: "teacher", providerStatus: "unavailable", staleConflictOnce: true });
+
+  const draftPayloads: Record<string, unknown>[] = [];
+  const publishPayloads: Record<string, unknown>[] = [];
+  let reportCalls = 0;
+
+  page.on("request", (req) => {
+    if (req.url().endsWith(`/api/v1/lessons/${LESSON_ID}/report-draft`) && req.method() === "PUT") {
+      draftPayloads.push(req.postDataJSON() as Record<string, unknown>);
+    }
+    if (req.url().endsWith(`/api/v1/lessons/${LESSON_ID}/report`) && req.method() === "POST") {
+      publishPayloads.push(req.postDataJSON() as Record<string, unknown>);
+    }
+    if (req.url().endsWith(`/api/v1/lessons/${LESSON_ID}/report`) && req.method() === "GET") {
+      reportCalls += 1;
+    }
+  });
+
+  await page.goto(`/classroom/${LESSON_ID}`);
+  await page.getByRole("tab", { name: /Evaluation|التقييم والتقرير/ }).click();
+
+  // Fill rubric scores and summary (role discovered immediately from /api/v1/me even before joining!)
+  await page.getByLabel(/Memorization|الحفظ/).selectOption("4");
+  await page.getByLabel(/Tajweed|التجويد/).selectOption("5");
+  await page.getByLabel(/Summary for learner|ملخص الحصة للمتعلم/).fill("Strong session.");
+
+  // First draft save triggers 409 REPORT_STALE_REVISION
+  await page.getByRole("button", { name: /Save draft|حفظ المسودة/ }).click();
+  await expect(page.getByText(/updated elsewhere|تم تعديل التقرير من جلسة أخرى/)).toBeVisible();
+
+  // Reload + retry draft save succeeds with evaluation payload
+  await page.getByRole("button", { name: /Reload|تحديث/ }).click();
+  await expect.poll(() => reportCalls).toBeGreaterThanOrEqual(2);
+  await page.getByRole("button", { name: /Save draft|حفظ المسودة/ }).click();
+  await expect(page.getByText(/Draft saved|تم حفظ المسودة/)).toBeVisible();
+  const lastDraft = draftPayloads.at(-1);
+  expect(lastDraft?.expected_revision).toBe(0);
+  expect((lastDraft?.evaluation as { memorization?: number; tajweed?: number } | undefined)?.memorization).toBe(4);
+  expect((lastDraft?.evaluation as { memorization?: number; tajweed?: number } | undefined)?.tajweed).toBe(5);
+
+  // Confirm and publish sends expected_revision from saved draft (revision 2)
+  await page.getByRole("button", { name: /Publish report|نشر التقرير/ }).click();
+  await page.getByRole("button", { name: /Confirm publish|تأكيد النشر/ }).click();
+  await expect(page.getByText(/Report published|تم نشر التقرير للمتعلم/)).toBeVisible();
+  const lastPublish = publishPayloads.at(-1);
+  expect(lastPublish?.status).toBe("published");
+  expect(lastPublish?.expected_revision).toBe(2);
+  await expect(page.getByRole("button", { name: /Save draft|حفظ المسودة/ })).toBeDisabled();
+});
+
+test("classroom leave records departure and rejoin reconnects cleanly", async ({ page }) => {
+  await page.context().addCookies([{ name: "XSRF-TOKEN", value: "test-csrf", domain: "127.0.0.1", path: "/" }]);
+  await mockClassroomApi(page, { role: "learner", providerStatus: "unavailable" });
+
+  let joinCalls = 0;
+  let leaveCalls = 0;
+  page.on("request", (req) => {
+    if (req.url().endsWith(`/api/v1/lessons/${LESSON_ID}/join`) && req.method() === "POST") joinCalls += 1;
+    if (req.url().endsWith(`/api/v1/lessons/${LESSON_ID}/leave`) && req.method() === "POST") leaveCalls += 1;
+  });
+
+  await page.goto(`/classroom/${LESSON_ID}`);
+  await page.getByRole("button", { name: /Join live classroom|دخول الفصل المباشر/ }).click();
+  await expect.poll(() => joinCalls).toBe(1);
+
+  await page.getByRole("button", { name: /Leave lesson|مغادرة الحصة/ }).click();
+  await expect.poll(() => leaveCalls).toBe(1);
+  await expect(page.getByText(/You left the classroom|غادرت الفصل المباشر/)).toBeVisible();
+
+  await page.getByRole("button", { name: /Rejoin classroom|العودة إلى الفصل/ }).click();
+  await expect.poll(() => joinCalls).toBe(2);
+});
+
+test("learner progress tab localizes attendance_status in AR RTL and EN LTR", async ({ page }) => {
+  await page.context().addCookies([
+    { name: "XSRF-TOKEN", value: "test-csrf", domain: "127.0.0.1", path: "/" },
+    { name: "usayd_locale", value: "ar", domain: "127.0.0.1", path: "/" },
+  ]);
+  await mockClassroomApi(page, { role: "learner", providerStatus: "unavailable" });
+
+  await page.goto(`/classroom/${LESSON_ID}`);
+  await page.getByRole("tab", { name: /التقدم|Progress/ }).click();
+  const reportList = page.locator(".u-cls-report-list").first();
+  await expect(reportList).toContainText("حاضر");
+  await expect(reportList).not.toContainText("present");
+
+  await page.context().addCookies([{ name: "usayd_locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  await page.reload();
+  await page.getByRole("tab", { name: "Progress" }).click();
+  await expect(page.locator(".u-cls-report-list").first()).toContainText("Present");
 });

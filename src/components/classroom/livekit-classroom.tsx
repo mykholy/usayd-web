@@ -14,6 +14,7 @@ import {
 } from "livekit-client";
 import { Alert, Button, Card, StatusChip } from "@/components/ui/primitives";
 import { PublicDisplaySettings } from "@/components/publication/display-settings";
+import { createBrowserSessionClient } from "@/lib/api/browser-session";
 import { createMvpClient, type ClassroomParticipant, type LessonJoin } from "@/lib/api/mvp-client";
 import type { Locale, Theme } from "@/lib/preferences/display";
 import { resolveUserTimezone } from "@/lib/preferences/timezone";
@@ -154,13 +155,26 @@ export function LiveKitClassroom({
     setStageParticipants([]);
   }, []);
 
-  // Load lesson metadata & user timezone without minting a room token yet.
+  // Load lesson metadata, user role & timezone without minting a room token yet.
   useEffect(() => {
     let active = true;
     const cl = createMvpClient({ locale });
-    void Promise.allSettled([cl.getPreferences(), cl.listBookings(), cl.getLessonParticipants(lessonId)]).then(
-      ([prefRes, bookRes, partRes]) => {
+    const profilePromise = (() => {
+      try {
+        return createBrowserSessionClient({ locale }).profile();
+      } catch {
+        return Promise.resolve(null);
+      }
+    })();
+    void Promise.allSettled([cl.getPreferences(), cl.listBookings(), cl.getLessonParticipants(lessonId), profilePromise]).then(
+      ([prefRes, bookRes, partRes, profRes]) => {
         if (!active) return;
+        if (profRes.status === "fulfilled" && profRes.value) {
+          const roles = profRes.value.roles;
+          if (roles.includes("admin")) setRole("admin");
+          else if (roles.includes("teacher")) setRole("teacher");
+          else if (roles.includes("learner")) setRole("learner");
+        }
         if (prefRes.status === "fulfilled") {
           setUserTz(resolveUserTimezone(prefRes.value.timezone_id));
         }

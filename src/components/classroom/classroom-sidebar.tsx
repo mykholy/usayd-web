@@ -208,6 +208,17 @@ export function ClassroomSidebar({
   const presenceLabel = (p: ClassroomParticipant["presence"]) =>
     p === "joined" ? c.presenceJoined : p === "left" ? c.presenceLeft : c.presenceExpected;
 
+  const attendanceLabel = (status: string) =>
+    status === "present"
+      ? c.attPresent
+      : status === "late"
+        ? c.attLate
+        : status === "excused"
+          ? c.attExcused
+          : status === "absent"
+            ? c.attAbsent
+            : status;
+
   return (
     <aside className="u-cls-sidebar" aria-label={c.pageTitle}>
       <div className="u-cls-tabs" role="tablist">
@@ -264,13 +275,7 @@ export function ClassroomSidebar({
           {attendance && (
             <div style={{ marginBlock: 10 }}>
               <StatusChip tone={attendance.status === "absent" ? "warn" : "ok"} icon="●">
-                {attendance.status === "present"
-                  ? c.attPresent
-                  : attendance.status === "late"
-                    ? c.attLate
-                    : attendance.status === "excused"
-                      ? c.attExcused
-                      : c.attAbsent}
+                {attendanceLabel(attendance.status)}
               </StatusChip>
               {attendance.coverage_seconds !== undefined && (
                 <p className="u-cap u-muted" style={{ marginTop: 6 }}>
@@ -426,7 +431,7 @@ export function ClassroomSidebar({
               <TextAreaField label={c.homeworkLabel} rows={2} value={homework} disabled={busy} onChange={(e) => setHomework(e.target.value)} />
 
               <div className="u-portal-actions">
-                <Button variant="secondary" busy={busy} onClick={() => void submitReport("draft")}>
+                <Button variant="secondary" busy={busy} disabled={busy || (role === "teacher" && report?.status === "published")} onClick={() => void submitReport("draft")}>
                   {c.saveDraft}
                 </Button>
                 <Button variant="primary" disabled={busy || report?.status === "published"} onClick={() => setConfirmPublish(true)}>
@@ -505,7 +510,7 @@ export function ClassroomSidebar({
                       <li key={r.id} className="u-cls-report-item">
                         <div className="u-between">
                           <strong>{c.lessonLabel} #{r.booking_id}</strong>
-                          <span className="u-cap">{r.attendance_status}</span>
+                          <span className="u-cap">{attendanceLabel(r.attendance_status)}</span>
                         </div>
                         <p className="u-bs" style={{ marginTop: 4 }}>{r.summary}</p>
                       </li>
