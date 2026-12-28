@@ -74,3 +74,16 @@ test("altered bytes, version and operation schemas are rejected",()=>{
   changed.operations["/api/v1/me"].get.operationId="invented";
   assert.throws(()=>verifyExcerpt(changed,spec,pin));
 });
+
+test("v0.11.0 producer pin manifest is well-formed and pins 61 operations at exact SHA",()=>{
+  const pin11=JSON.parse(read("implemented-v0.11.0.manifest.json"));
+  assert.equal(pin11.producer,"mykholy/usayd-api");
+  assert.equal(pin11.version,"0.11.0");
+  assert.equal(pin11.operation_count,61);
+  assert.match(pin11.commit,/^[0-9a-f]{40}$/);
+  assert.match(pin11.blob,/^[0-9a-f]{40}$/);
+  assert.match(pin11.sha256,/^[0-9a-f]{64}$/);
+  assert.equal(pin11.commit,"a863e26350b9cebe1d0ce8b0319ef90600c9208f");
+  assert.equal(pin11.sha256,"2bf0b1257b15ec9cf3c71051628967ae8e39c422174dbc2e204ec6a023592926");
+});
+
