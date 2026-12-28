@@ -15,6 +15,7 @@ test("admin operations tabs load real data, require audit reason, and pass axe",
   await page.route("**/api/v1/admin/feature-flags", (r) => r.fulfill(ok({ data: [] })));
   await page.route("**/api/v1/queue/metrics", (r) => r.fulfill(ok({ pending_jobs: 0 })));
   await page.route("**/api/v1/admin/users*", (r) => r.fulfill(ok({ data: [{ id: 1, name: "Sara", email: "sara@example.invalid", role: "learner", status: "active" }], meta: { total: 1 } })));
+  await page.route("**/api/v1/admin/audit-events*", (r) => r.fulfill(ok({ data: [{ id: 99, action: "admin.program.updated", subject_type: "program", subject_id: "10", purpose: "Launch pilot" }], meta: { total: 1 } })));
   await page.route("**/api/v1/admin/programs**", async (r) => {
     if (r.request().method() === "PUT") {
       auditHeader = await r.request().headerValue("x-audit-reason");
@@ -33,6 +34,8 @@ test("admin operations tabs load real data, require audit reason, and pass axe",
   await page.getByRole("button", { name: "Publish / Activate" }).click();
   await expect(page.getByText("Admin update saved.")).toBeVisible();
   expect(auditHeader).toBe("Launch pilot");
+  await page.getByRole("tab", { name: "Audit logs" }).click();
+  await expect(page.getByText("admin.program.updated")).toBeVisible();
 
   await page.addScriptTag({ content: axe.source });
   const r = await page.evaluate(async () => (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] } }));

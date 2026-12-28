@@ -200,7 +200,7 @@ export function createMvpClient(opts: MvpClientOptions) {
     markNotificationRead: (id: string) => req("POST", `/api/v1/me/notifications/${seg(id)}/read`, one((v) => check<AppNotification>(v, S_NT)), { body: {} }),
     markAllNotificationsRead: (ids?: number[]) => req("POST", "/api/v1/me/notifications/read", one((v) => check<BulkReadResult>(v, S_BR)), { body: ids?.length ? { ids } : {} }),
     getPreferences: () => req("GET", "/api/v1/me/preferences", one((v) => check<RegionalPreferences>(v, S_PF))),
-    listAdminResource: (res: "users" | "programs" | "pricing-plans" | "teachers" | "bookings" | "subscriptions" | "payments" | "reports", q?: Record<string, string | undefined>) => req("GET", `/api/v1/admin/${res}${qs(q)}`, many((v) => rec(v) ? (v as AdminRecord) : null)),
+    listAdminResource: (res: "users" | "programs" | "pricing-plans" | "teachers" | "bookings" | "subscriptions" | "payments" | "reports" | "audit-events", q?: Record<string, string | undefined>) => req("GET", `/api/v1/admin/${res}${qs(q)}`, many((v) => rec(v) ? (v as AdminRecord) : null)),
     createAdminProgram: (body: Dict, reason: string) => adminMut("POST", "/api/v1/admin/programs", body, reason),
     updateAdminProgram: (id: string, body: Dict, reason: string) => adminMut("PUT", `/api/v1/admin/programs/${seg(id)}`, body, reason),
     createAdminPricingPlan: (body: Dict, reason: string) => adminMut("POST", "/api/v1/admin/pricing-plans", body, reason),

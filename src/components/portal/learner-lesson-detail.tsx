@@ -6,25 +6,29 @@ import { LessonDetailPanel, type LessonDetailState } from "@/components/journey/
 import { Alert, Button, Card, SelectField, StatusChip } from "@/components/ui/primitives";
 import { createIdempotencyKey, createMvpClient, safeHttpsUrl, type AvailableSlot, type LessonAttendance, type LessonJoin } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
+import { formatLocalDateTime, resolveUserTimezone } from "@/lib/preferences/timezone";
 import { classifyPortalError, mapLearnerReportState, mapLessonDetailState, portalErrorMessage, toPanelKind } from "./portal-mappers";
 
 const copy = {
   ar: { back: "العودة", h: "تفاصيل الحصة والتقرير", check: "التحقق من نافذة الدخول", open: "فتح رابط الحصة الآمن", ready: "النافذة مفتوحة.", blocked: "النافذة مغلقة.", unsafe: "رابط غير آمن.", reload: "تحديث", cancel: "إلغاء الحجز", cancelled: "تم إلغاء الحجز وإتاحة الموعد.", resched: "إعادة الجدولة", newSlot: "اختر موعداً بديلاً", reschedOk: "تم إعادة جدولة الحصة.", att: "الحضور", lk: "غرفة LiveKit جاهزة (التسجيل معطّل)." },
   en: { back: "Back", h: "Lesson details & report", check: "Check join window", open: "Open secure meeting link", ready: "Join window open.", blocked: "Join window closed.", unsafe: "HTTPS URL required.", reload: "Refresh", cancel: "Cancel booking", cancelled: "Booking cancelled and slot released.", resched: "Reschedule", newSlot: "Choose a replacement slot", reschedOk: "Lesson rescheduled.", att: "Attendance", lk: "LiveKit room ready (recording disabled)." },
 } as const;
-export function LearnerLessonDetail({ lessonId, locale, timezone = "UTC" }: { lessonId: string; locale: Locale; timezone?: string }) {
+export function LearnerLessonDetail({ lessonId, locale, timezone }: { lessonId: string; locale: Locale; timezone?: string }) {
   const c = copy[locale];
   const [detail, setDetail] = useState<LessonDetailState>({ kind: "loading" }), [report, setReport] = useState<LearnerReportState>({ kind: "loading" });
   const [join, setJoin] = useState<LessonJoin | null>(null), [att, setAtt] = useState<LessonAttendance | null>(null), [slots, setSlots] = useState<AvailableSlot[]>([]);
+  const [userTz, setUserTz] = useState<string>(() => resolveUserTimezone(timezone));
   const [newSlotId, setNewSlotId] = useState(""), [joining, setJoining] = useState(false), [busy, setBusy] = useState(false), [tick, setTick] = useState(0);
   const [fb, setFb] = useState<{ tone: "ok" | "warn" | "err" | "lock"; message: string } | null>(null);
   const reload = useCallback(() => { setDetail({ kind: "loading" }); setReport({ kind: "loading" }); setFb(null); setTick((k) => k + 1); }, []);
   useEffect(() => {
     let active = true; const cl = createMvpClient({ locale });
     const now = new Date(), to = new Date(now.getTime() + 14 * 86400000);
-    void Promise.allSettled([cl.listBookings(), cl.getLessonReport(lessonId), cl.getLessonAttendance(lessonId), cl.listAvailableSlots({ from: now.toISOString(), to: to.toISOString() })]).then(([br, rr, ar, sr]) => {
+    void Promise.allSettled([cl.listBookings(), cl.getLessonReport(lessonId), cl.getLessonAttendance(lessonId), cl.listAvailableSlots({ from: now.toISOString(), to: to.toISOString() }), cl.getPreferences()]).then(([br, rr, ar, sr, pr]) => {
       if (!active) return;
-      if (br.status === "fulfilled") { const b = br.value.data.find((x) => x.id === lessonId); setDetail(b ? mapLessonDetailState(b, null, locale, timezone) : { kind: "empty" }); }
+      const tz = pr.status === "fulfilled" ? resolveUserTimezone(pr.value.timezone_id) : resolveUserTimezone(timezone);
+      setUserTz(tz);
+      if (br.status === "fulfilled") { const b = br.value.data.find((x) => x.id === lessonId); setDetail(b ? mapLessonDetailState(b, null, locale, tz) : { kind: "empty" }); }
       else { const k = toPanelKind(classifyPortalError(br.reason)); setDetail({ kind: k }); setFb({ tone: k === "denied" ? "lock" : "err", message: portalErrorMessage(locale, br.reason) }); }
       if (rr.status === "fulfilled") setReport(mapLearnerReportState(rr.value, locale));
       else { const k = classifyPortalError(rr.reason); setReport({ kind: k === "notFound" ? "awaiting" : toPanelKind(k) }); }
@@ -72,7 +76,7 @@ export function LearnerLessonDetail({ lessonId, locale, timezone = "UTC" }: { le
           {url && <a className="u-btn a u-portal-link-row" href={url} target="_blank" rel="noopener noreferrer">{c.open}</a>}
         </div>
         {slots.length > 0 && <div className="u-portal-quote-form" style={{ marginTop: 12 }}>
-          <SelectField label={c.newSlot} value={newSlotId} onChange={(e) => setNewSlotId(e.target.value)}>{slots.map((s) => <option key={s.id} value={s.id}>{s.starts_at}</option>)}</SelectField>
+          <SelectField label={c.newSlot} value={newSlotId} onChange={(e) => setNewSlotId(e.target.value)}>{slots.map((s) => <option key={s.id} value={s.id}>{formatLocalDateTime(s.starts_at, locale, userTz)}</option>)}</SelectField>
           <Button variant="secondary" busy={busy} disabled={detail.kind !== "ready"} onClick={() => void onReschedule()}>{c.resched}</Button>
         </div>}</Card>
       </div>

@@ -4,6 +4,7 @@ import {notFound} from "next/navigation";
 import {PublicShell} from "@/components/layout/shells";
 import {PublicDisplaySettings} from "@/components/publication/display-settings";
 import {TrackArt} from "@/components/publication/track-art";
+import {LiveProgramDetailPanel} from "@/components/publication/live-program-detail-panel";
 import {findPlannedProgram,plannedPrograms} from "@/lib/publication/planned-programs";
 import {readDisplayPreferences} from "@/lib/preferences/server";
 import "../../../styles/programs-preview.css";
@@ -43,6 +44,7 @@ export default async function ProgramDetail({params}:{params:Promise<{slug:strin
      <p className="u-b">{c.note}</p><Link className="u-btn s" href="/programs">{c.back}</Link>
     </aside>
    </section>
+   <LiveProgramDetailPanel slug={track.slug} locale={locale}/>
    <section className="program-section" aria-labelledby="other-tracks"><h2 className="u-h2" id="other-tracks">{c.other}</h2>
     <ul className="program-related">{plannedPrograms(locale).filter(other=>other.slug!==track.slug).map(other=><li key={other.key}><Link href={"/programs/"+other.slug}><TrackArt kind={other.key}/><span>{other.title}</span></Link></li>)}</ul>
    </section>
