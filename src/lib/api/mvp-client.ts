@@ -10,10 +10,22 @@ export type Program = { id: string; slug: string; title: string; summary: string
 export type ProgramDetail = Program & { description: string; pricing_plans: PricingPlan[] };
 export type AvailableSlot = { id: string; teacher_id: string; program_id: string; starts_at: string; ends_at: string; status: string };
 export type Booking = { id: string; learner_id: string; teacher_id: string; slot_id: string; program_id: string; subscription_id: string | null; starts_at: string; ends_at: string; status: string; meeting_url: string | null };
-export type LiveKitJoinInfo = { url: string; room: string; token: string; role: string; recording_enabled: boolean };
-export type LessonJoin = { booking_id: string; can_join: boolean; window_status: string; starts_at: string; ends_at: string; meeting_url: string | null; livekit?: LiveKitJoinInfo };
-export type LessonAttendance = { id: string; booking_id: string; status: "present" | "absent" | "late"; notes: string | null; marked_at: string | null };
-export type LessonReport = { id: string; booking_id: string; status: string; summary: string; strengths: string | null; next_steps: string | null; homework: string | null; attendance_status: string; published_at: string | null };
+export type LiveKitJoinInfo = { url: string; room: string; token: string; role: string; recording_enabled: boolean; provider?: string; participant_identity?: string; expires_at?: string };
+export type ClassroomParticipant = { participant_id: string; role: string; display_label: string; presence: "expected" | "joined" | "left"; last_event_at: string | null; coverage_seconds: number };
+export type LessonJoin = { booking_id: string; can_join: boolean; window_status: string; starts_at: string; ends_at: string; meeting_url: string | null; recording_enabled?: boolean; provider_status?: "ready" | "unavailable"; participants?: ClassroomParticipant[]; livekit?: LiveKitJoinInfo };
+export type LessonLeave = { booking_id: string; left_at: string | null; coverage_seconds: number; participants: ClassroomParticipant[] };
+export type LessonParticipantsResponse = { booking_id: string; recording_enabled: boolean; participants: ClassroomParticipant[] };
+export type LessonAttendance = { id: string; booking_id: string; status: "present" | "absent" | "late" | "excused"; notes: string | null; marked_at: string | null; coverage_seconds?: number };
+export type EvaluationPassage = { label: string; rating?: "needs_review" | "developing" | "good" | "excellent" | null };
+export type LessonEvaluation = { memorization?: number | null; tajweed?: number | null; fluency?: number | null; participation?: number | null; passages?: EvaluationPassage[] };
+export type LessonReport = { id: string; booking_id: string; status: string; summary: string; strengths: string | null; next_steps: string | null; homework: string | null; attendance_status: string; evaluation?: LessonEvaluation | null; revision?: number; published_at: string | null };
+export type ProgressRecentReport = { id: string; booking_id: string; attendance_status: string; summary: string; strengths: string | null; next_steps: string | null; homework: string | null; evaluation: LessonEvaluation | null; published_at: string | null };
+export type LearnerProgress = {
+  learner_id: number;
+  totals: { lessons_recorded: number; attendance_present: number; attendance_late: number; attendance_absent: number; attendance_excused: number; attendance_rate: number | null; published_reports_count: number };
+  evaluation_averages: { memorization: number | null; tajweed: number | null; fluency: number | null; participation: number | null };
+  recent_reports: ProgressRecentReport[];
+};
 export type Subscription = { id: string; plan_code: string; status: string; credits_remaining: number; currency_code: string; current_period_start: string; current_period_end: string };
 export type SubscriptionMutation = { id: string; status: string; credits_remaining: number; current_period_end: string | null; refund_requested: boolean };
 export type CheckoutQuote = { plan_code: string; market_code: string; currency_code: string; fraction_digits: number; subtotal_minor: number; discount_minor: number; tax_minor: number; total_minor: number; checkout_enabled: false; expires_at: string };
@@ -27,8 +39,8 @@ export type AdminRecord = Record<string, unknown>;
 export type ListResponse<T> = { data: T[]; meta?: Record<string, unknown> };
 export type CreateBookingInput = { slot_id: string; program_id?: string; subscription_id?: string };
 export type CreateAvailabilityInput = { starts_at: string; ends_at: string; program_id?: number };
-export type SaveAttendanceInput = { status: "present" | "absent" | "late"; notes?: string };
-export type SaveLessonReportInput = { status: "draft" | "published"; summary: string; strengths?: string; next_steps?: string; homework?: string; attendance_status: string };
+export type SaveAttendanceInput = { status: "present" | "absent" | "late" | "excused"; notes?: string };
+export type SaveLessonReportInput = { status: "draft" | "published"; summary: string; strengths?: string; next_steps?: string; homework?: string; attendance_status: string; expected_revision?: number; evaluation?: LessonEvaluation };
 export type CreateCheckoutQuoteInput = { plan_code: string; market_code?: string };
 export type UpdateFeatureFlagInput = { enabled: boolean; reason: string };
 
@@ -75,21 +87,135 @@ const S_QT = spec("plan_code:s market_code:s currency_code:s fraction_digits:f s
 const S_FL = spec("key:s enabled:b description:s updated_at:s");
 const S_ATT = spec("id:id booking_id:id status:s notes:s? marked_at:s?");
 const S_LK = spec("url:s room:s token:s role:s recording_enabled:b");
+const S_PART = spec("participant_id:id role:s display_label:s presence:s last_event_at:s? coverage_seconds:i0");
+const S_LEAVE = spec("booking_id:id left_at:s? coverage_seconds:i0");
+const S_PARTS = spec("booking_id:id recording_enabled:b");
 const S_NT = spec("id:id type:s title_ar:s title_en:s body_ar:s body_en:s read_at:s? created_at:s?");
 const S_PF = spec("locale:s country_code:s? timezone_id:s");
 const S_BR = spec("marked_count:i0 unread_count:i0");
 const S_SC = spec("transaction_id:id provider:s status:s plan_code:s market_code:s amount_minor:i currency_code:s");
 const S_SM = spec("id:id status:s credits_remaining:i0 current_period_end:s? refund_requested:b");
+const parseLk = (v: unknown): LiveKitJoinInfo | null => {
+  const b = check<LiveKitJoinInfo>(v, S_LK);
+  if (!b || !rec(v)) return null;
+  return {
+    ...b,
+    ...(str(v.provider) ? { provider: v.provider } : {}),
+    ...(str(v.participant_identity) ? { participant_identity: v.participant_identity } : {}),
+    ...(str(v.expires_at) ? { expires_at: v.expires_at } : {}),
+  };
+};
+const parseParticipant = (v: unknown): ClassroomParticipant | null => {
+  const p = check<ClassroomParticipant>(v, S_PART);
+  return p && (p.presence === "expected" || p.presence === "joined" || p.presence === "left") ? p : null;
+};
 const parseJoin = (v: unknown): LessonJoin | null => {
   const b = check<LessonJoin>(v, S_JN);
   if (!b || !rec(v)) return null;
-  if (v.livekit === undefined) return b;
-  const lk = check<LiveKitJoinInfo>(v.livekit, S_LK);
-  return lk ? { ...b, livekit: lk } : null;
+  const out: LessonJoin = { ...b };
+  if (bool(v.recording_enabled)) out.recording_enabled = v.recording_enabled;
+  if (v.provider_status === "ready" || v.provider_status === "unavailable") out.provider_status = v.provider_status;
+  if (Array.isArray(v.participants)) {
+    const parts = v.participants.map(parseParticipant);
+    if (!parts.every((x): x is ClassroomParticipant => x !== null)) return null;
+    out.participants = parts;
+  }
+  if (v.livekit !== undefined) {
+    const lk = parseLk(v.livekit);
+    if (!lk) return null;
+    out.livekit = lk;
+  }
+  return out;
+};
+const parseLeave = (v: unknown): LessonLeave | null => {
+  const b = check<Omit<LessonLeave, "participants">>(v, S_LEAVE);
+  if (!b || !rec(v) || !Array.isArray(v.participants)) return null;
+  const participants = v.participants.map(parseParticipant);
+  return participants.every((x): x is ClassroomParticipant => x !== null) ? { ...b, participants } : null;
+};
+const parseParticipants = (v: unknown): LessonParticipantsResponse | null => {
+  const b = check<Omit<LessonParticipantsResponse, "participants">>(v, S_PARTS);
+  if (!b || !rec(v) || !Array.isArray(v.participants)) return null;
+  const participants = v.participants.map(parseParticipant);
+  return participants.every((x): x is ClassroomParticipant => x !== null) ? { ...b, participants } : null;
 };
 const parseAtt = (v: unknown): LessonAttendance | null => {
   const a = check<LessonAttendance>(v, S_ATT);
-  return a && (a.status === "present" || a.status === "absent" || a.status === "late") ? a : null;
+  if (!a || !rec(v)) return null;
+  if (a.status !== "present" && a.status !== "absent" && a.status !== "late" && a.status !== "excused") return null;
+  return int(v.coverage_seconds) && v.coverage_seconds >= 0 ? { ...a, coverage_seconds: v.coverage_seconds } : a;
+};
+const parseEval = (v: unknown): LessonEvaluation | null => {
+  if (v == null) return null;
+  if (!rec(v)) return null;
+  const out: LessonEvaluation = {};
+  for (const k of ["memorization", "tajweed", "fluency", "participation"] as const) {
+    const n = v[k];
+    if (n === null || (int(n) && n >= 1 && n <= 5)) out[k] = n;
+  }
+  if (Array.isArray(v.passages)) {
+    const passages: EvaluationPassage[] = [];
+    for (const p of v.passages) {
+      if (rec(p) && str(p.label)) {
+        const rating = p.rating;
+        const okRating = rating === null || rating === "needs_review" || rating === "developing" || rating === "good" || rating === "excellent";
+        passages.push({ label: p.label, ...(okRating ? { rating } : {}) });
+      }
+    }
+    out.passages = passages;
+  }
+  return out;
+};
+const parseReport = (v: unknown): LessonReport | null => {
+  const r = check<LessonReport>(v, S_RP);
+  if (!r || !rec(v)) return null;
+  return {
+    ...r,
+    ...(v.evaluation !== undefined ? { evaluation: parseEval(v.evaluation) } : {}),
+    ...(int(v.revision) && v.revision >= 0 ? { revision: v.revision } : {}),
+  };
+};
+const numOrNull = (v: unknown): number | null => (v === null ? null : typeof v === "number" && Number.isFinite(v) ? v : null);
+const parseProgress = (v: unknown): LearnerProgress | null => {
+  if (!rec(v) || !int(v.learner_id) || !rec(v.totals) || !rec(v.evaluation_averages) || !Array.isArray(v.recent_reports)) return null;
+  const t = v.totals, av = v.evaluation_averages;
+  for (const k of ["lessons_recorded", "attendance_present", "attendance_late", "attendance_absent", "attendance_excused", "published_reports_count"]) {
+    if (!int(t[k]) || (t[k] as number) < 0) return null;
+  }
+  const recent_reports: ProgressRecentReport[] = [];
+  for (const item of v.recent_reports) {
+    if (!rec(item) || !idOf(item.id) || !idOf(item.booking_id) || !str(item.attendance_status) || !str(item.summary)) return null;
+    recent_reports.push({
+      id: idOf(item.id)!,
+      booking_id: idOf(item.booking_id)!,
+      attendance_status: item.attendance_status,
+      summary: item.summary,
+      strengths: str(item.strengths) ? item.strengths : null,
+      next_steps: str(item.next_steps) ? item.next_steps : null,
+      homework: str(item.homework) ? item.homework : null,
+      evaluation: parseEval(item.evaluation),
+      published_at: str(item.published_at) ? item.published_at : null,
+    });
+  }
+  return {
+    learner_id: v.learner_id,
+    totals: {
+      lessons_recorded: t.lessons_recorded as number,
+      attendance_present: t.attendance_present as number,
+      attendance_late: t.attendance_late as number,
+      attendance_absent: t.attendance_absent as number,
+      attendance_excused: t.attendance_excused as number,
+      attendance_rate: numOrNull(t.attendance_rate),
+      published_reports_count: t.published_reports_count as number,
+    },
+    evaluation_averages: {
+      memorization: numOrNull(av.memorization),
+      tajweed: numOrNull(av.tajweed),
+      fluency: numOrNull(av.fluency),
+      participation: numOrNull(av.participation),
+    },
+    recent_reports,
+  };
 };
 
 const parsePd = (v: unknown): ProgramDetail | null => {
@@ -186,10 +312,15 @@ export function createMvpClient(opts: MvpClientOptions) {
     createTeacherAvailability: (inA: CreateAvailabilityInput, key: string) => { assertKey(key); return req("POST", "/api/v1/teacher/availability", one((v) => check<AvailableSlot>(v, S_SL)), { body: inA, key, fields: ["starts_at", "ends_at", "program_id"] }); },
     deleteTeacherAvailability: (slotId: string) => req("DELETE", `/api/v1/teacher/availability/${seg(slotId)}`, one((v) => rec(v) ? v : null)),
     joinLesson: (id: string) => req("POST", `/api/v1/lessons/${seg(id)}/join`, one(parseJoin), { body: {} }),
+    leaveLesson: (id: string) => req("POST", `/api/v1/lessons/${seg(id)}/leave`, one(parseLeave), { body: {} }),
+    getLessonParticipants: (id: string) => req("GET", `/api/v1/lessons/${seg(id)}/participants`, one(parseParticipants)),
     getLessonAttendance: (id: string) => req("GET", `/api/v1/lessons/${seg(id)}/attendance`, one(parseAtt)),
     recordLessonAttendance: (id: string, i: SaveAttendanceInput, key: string) => { assertKey(key); return req("POST", `/api/v1/lessons/${seg(id)}/attendance`, one(parseAtt), { body: i, key, fields: ["status", "notes"] }); },
-    getLessonReport: (id: string) => req("GET", `/api/v1/lessons/${seg(id)}/report`, one((v) => check<LessonReport>(v, S_RP))),
-    saveLessonReport: (id: string, i: SaveLessonReportInput, key: string) => { assertKey(key); return req("POST", `/api/v1/lessons/${seg(id)}/report`, one((v) => check<LessonReport>(v, S_RP)), { body: { status: i.status, summary: i.summary, strengths: i.strengths ?? "", next_steps: i.next_steps ?? "", homework: i.homework ?? "", attendance_status: i.attendance_status }, key, fields: ["status", "summary", "strengths", "next_steps", "homework", "attendance_status"] }); },
+    getLessonReport: (id: string) => req("GET", `/api/v1/lessons/${seg(id)}/report`, one(parseReport)),
+    saveLessonReport: (id: string, i: SaveLessonReportInput, key: string) => { assertKey(key); return req("POST", `/api/v1/lessons/${seg(id)}/report`, one(parseReport), { body: { status: i.status, summary: i.summary, strengths: i.strengths ?? "", next_steps: i.next_steps ?? "", homework: i.homework ?? "", attendance_status: i.attendance_status, ...(i.expected_revision !== undefined ? { expected_revision: i.expected_revision } : {}), ...(i.evaluation !== undefined ? { evaluation: i.evaluation } : {}) }, key, fields: ["status", "summary", "strengths", "next_steps", "homework", "attendance_status", "expected_revision", "evaluation"] }); },
+    saveLessonReportDraft: (id: string, i: Omit<SaveLessonReportInput, "status">, key: string) => { assertKey(key); return req("PUT", `/api/v1/lessons/${seg(id)}/report-draft`, one(parseReport), { body: { status: "draft", summary: i.summary, strengths: i.strengths ?? "", next_steps: i.next_steps ?? "", homework: i.homework ?? "", attendance_status: i.attendance_status, ...(i.expected_revision !== undefined ? { expected_revision: i.expected_revision } : {}), ...(i.evaluation !== undefined ? { evaluation: i.evaluation } : {}) }, key, fields: ["status", "summary", "strengths", "next_steps", "homework", "attendance_status", "expected_revision", "evaluation"] }); },
+    getMyProgress: () => req("GET", "/api/v1/me/progress", one(parseProgress)),
+    getLearnerProgress: (learnerId: string) => req("GET", `/api/v1/learners/${seg(learnerId)}/progress`, one(parseProgress)),
     listSubscriptions: () => req("GET", "/api/v1/subscriptions", many((v) => check<Subscription>(v, S_SB))),
     createCheckoutQuote: (i: CreateCheckoutQuoteInput, key: string) => { assertKey(key); return req("POST", "/api/v1/me/checkout-quotes", one((v) => check<CheckoutQuote>(v, S_QT)), { body: { plan_code: i.plan_code, ...(i.market_code ? { market_code: i.market_code } : {}) }, key, fields: ["plan_code", "market_code"] }); },
     createSandboxCheckout: (i: CreateCheckoutQuoteInput, key: string) => { assertKey(key); return req("POST", "/api/v1/me/checkout", one((v) => check<SandboxCheckout>(v, S_SC)), { body: { plan_code: i.plan_code, ...(i.market_code ? { market_code: i.market_code } : {}), provider: "sandbox" }, key }); },
