@@ -23,6 +23,8 @@ for (const locale of ["ar", "en"] as const) {
     let flagPayload: { enabled: boolean; reason: string } | null = null;
 
     await page.route("**/api/v1/bookings", (r) => r.fulfill(ok({ data: [bk] })));
+    await page.route("**/api/v1/teacher/availability*", (r) => r.fulfill(ok({ data: [] })));
+    await page.route("**/api/v1/me/preferences", (r) => r.fulfill(ok({ data: { locale, country_code: "EG", timezone_id: "Africa/Cairo" } })));
     await page.route("**/api/v1/lessons/bk-1/report", async (r) => {
       if (r.request().method() === "POST") {
         const body = r.request().postDataJSON() as { status: string; summary: string; homework: string; attendance_status: string; strengths: string; next_steps: string };
@@ -42,6 +44,8 @@ for (const locale of ["ar", "en"] as const) {
     await expect(page.locator("html")).toHaveAttribute("dir", ar ? "rtl" : "ltr");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.getByRole("link", { name: ar ? "تحرير التقرير" : "Edit report" })).toBeVisible();
+    await expect(page.locator('input[type="datetime-local"]')).toBeVisible();
+    await expect(page.getByText("Africa/Cairo").first()).toBeVisible();
     await audit(page);
 
     await page.goto("/teacher/lessons/bk-1/report");
@@ -75,6 +79,16 @@ for (const locale of ["ar", "en"] as const) {
     await audit(page);
   });
 }
+
+test("teacher availability error surfaces alert instead of empty state", async ({ page, context, baseURL }) => {
+  await seed(context, baseURL!, "en", "light");
+  await page.route("**/api/v1/bookings", (r) => r.fulfill(ok({ data: [bk] })));
+  await page.route("**/api/v1/teacher/availability*", (r) => r.fulfill(prob(500)));
+  await page.route("**/api/v1/me/preferences", (r) => r.fulfill(ok({ data: { locale: "en", country_code: "EG", timezone_id: "Africa/Cairo" } })));
+  await page.goto("/teacher");
+  await expect(page.getByRole("alert").filter({ hasText: "Could not load availability slots." })).toBeVisible();
+  await expect(page.getByText("No availability slots added yet.")).toHaveCount(0);
+});
 
 test("admin console fails closed on 403 access denied", async ({ page, context, baseURL }) => {
   await seed(context, baseURL!, "en", "light");
