@@ -2,7 +2,6 @@ import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import axe from "axe-core";
 
 const bk = { id: "bk-1", learner_id: "l-1", teacher_id: "teacher-1", slot_id: "slot-1", program_id: "prog-1", subscription_id: null, starts_at: "2026-12-28T10:00:00Z", ends_at: "2026-12-28T10:30:00Z", status: "confirmed", meeting_url: null };
-const slot = { id: "slot-2", teacher_id: "teacher-1", starts_at: "2026-12-29T14:00:00Z", ends_at: "2026-12-29T14:45:00Z", status: "open" };
 const ok = (b: unknown, s = 200) => ({ status: s, contentType: "application/json", body: JSON.stringify(b) });
 const prob = (s: number, detail = "Err") => ({ status: s, contentType: "application/problem+json", body: JSON.stringify({ type: "about:blank", title: "Err", status: s, detail, instance: "/api" }) });
 
@@ -48,7 +47,7 @@ test("teacher lesson report handles 409 conflict stale revision gracefully", asy
   await page.getByLabel("Note to learner").fill("Progressing well");
   await page.getByLabel("Tasks until next lesson").fill("Review rules");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "This report was updated elsewhere. Reload before saving." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "This report was updated elsewhere. Reload before saving." })).toBeVisible();
 });
 
 test("teacher adds and deletes availability slots", async ({ page, context, baseURL }) => {
