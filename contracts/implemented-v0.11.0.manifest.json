@@ -1,0 +1,11 @@
+{
+  "producer": "mykholy/usayd-api",
+  "commit": "a863e26350b9cebe1d0ce8b0319ef90600c9208f",
+  "blob": "9059db303dfda6b4c7d46af3366aec00e4db543f",
+  "version": "0.11.0",
+  "sha256": "2bf0b1257b15ec9cf3c71051628967ae8e39c422174dbc2e204ec6a023592926",
+  "operation_count": 61,
+  "previous_pinned_version": "0.3.0",
+  "classification": "verified producer main SHA256 pin; full OpenAPI 0.11.0 artifact stored in usayd-api docs/api/implemented.openapi.json (not a signed release or production approval)",
+  "notes": "Includes booking cancel/reschedule, teacher availability CRUD + PUT /teachers/me/availability alias (USYD-348), attendance, sandbox checkout (OFF by default), HMAC webhooks, renew/cancel/refund-request, LiveKit HS256 JWT (roomRecord: false), notifications + bulk read alias (USYD-482), and admin ops CRUD."
+}
