@@ -5,7 +5,7 @@
   "version": "0.15.0",
   "sha256": "fb8c4988a61a3284b29719b4ef9e1690c41e1b9a465ea256c0cc9b97eeb1876d",
   "operation_count": 69,
-  "previous_pinned_version": "0.14.0",
+  "previous_pinned_version": "0.12.0",
   "classification": "verified producer main SHA256 pin; full OpenAPI 0.15.0 artifact stored in usayd-api docs/api/implemented.openapi.json (not a signed release or production approval)",
-  "notes": "Adds classroom evaluation rubric, draft/published reports with optimistic concurrency, and learner progress endpoints on top of 0.14.0."
+  "notes": "Adds payments checkout/status (0.13.0), classroom session lifecycle (0.14.0), and evaluation rubric/draft reports/progress (0.15.0) on top of 0.12.0."
 }
