@@ -33,11 +33,27 @@ for (const vp of viewports) {
           await seedAuth(context, baseURL!, locale, theme);
           await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
 
-          // Mock comprehensive API endpoints for learner, teacher, and admin portals
+          // Mock comprehensive API endpoints matching mvp-client.ts parseProgress schema
           const slot = { id: "slot-v1", teacher_id: "t-1", program_id: "p-1", starts_at: "2026-12-28T10:00:00Z", ends_at: "2026-12-28T10:30:00Z", status: "available" };
           const bk = { id: "bk-v1", learner_id: "l-1", teacher_id: "t-1", slot_id: "slot-v1", program_id: "p-1", subscription_id: "sub-1", starts_at: slot.starts_at, ends_at: slot.ends_at, status: "confirmed", meeting_url: "https://meet.example.invalid/room" };
           const sub = { id: "sub-1", plan_code: "quran-4", status: "active", credits_remaining: 4, currency_code: "EGP", current_period_start: "2026-12-01T00:00:00Z", current_period_end: "2027-01-01T00:00:00Z" };
-          const progress = { totals: { lessons_completed: 12, attendance_rate: 95.5, published_reports_count: 10, evaluation_averages: { memorization: 4.8, tajweed: 4.9 } }, recent_reports: [] };
+          const progress = {
+            learner_id: 1,
+            totals: {
+              lessons_recorded: 12,
+              attendance_present: 10,
+              attendance_late: 1,
+              attendance_absent: 1,
+              attendance_excused: 0,
+              published_reports_count: 10,
+              attendance_rate: 95.5,
+            },
+            evaluation_averages: {
+              memorization: 4.8,
+              tajweed: 4.9,
+            },
+            recent_reports: [],
+          };
 
           await page.route("**/api/v1/bookings", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [bk] }) }));
           await page.route("**/api/v1/subscriptions", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [sub] }) }));
@@ -48,13 +64,14 @@ for (const vp of viewports) {
           await page.route("**/api/v1/me/progress", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: progress }) }));
           await page.route("**/api/v1/booking/available-slots*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [slot] }) }));
           await page.route("**/api/v1/teacher/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [] }) }));
-          await page.route("**/admin/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [], meta: {} }) }));
+          await page.route("**/api/v1/admin/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [], meta: {} }) }));
+          await page.route("**/api/v1/queue/metrics", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: { queue_size: 0, failed_jobs: 0 } }) }));
 
           await page.goto(route);
           await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
-          // Take screenshot artifact using testInfo.outputPath (no hardcoded agent-local /tmp paths)
+          // Take screenshot artifact using testInfo.outputPath
           const screenshotPath = testInfo.outputPath(`portal-${route.replace(/\//g, "-")}-${vp.name}-${locale}-${theme}.png`);
           await page.screenshot({ path: screenshotPath, fullPage: true });
 
