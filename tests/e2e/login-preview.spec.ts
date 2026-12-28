@@ -44,3 +44,12 @@ for(const locale of ["ar","en"] as const)for(const theme of ["light","dark"] as 
   await expect(page).toHaveURL(/\/programs$/);
  });
 }
+
+test("interactive staging login mode renders BrowserLoginForm when staging is enabled", async ({page, baseURL}) => {
+  if(!baseURL) throw Error("Missing local origin");
+  await page.goto("/login?staging=1");
+  await expect(page).toHaveURL(/\/login\?staging=1$/);
+  await expect(page.locator("input[name=email]")).toBeVisible();
+  await expect(page.locator("input[name=password]")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Sign in|تسجيل الدخول/, exact: true })).toBeEnabled();
+});

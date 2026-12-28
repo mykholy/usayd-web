@@ -1,7 +1,9 @@
 import Link from "next/link";
+import {cookies} from "next/headers";
 import {prelaunchMetadata} from "@/lib/publication/seo";
 import {AuthShell} from "@/components/layout/shells";
 import {Button} from "@/components/ui/primitives";
+import {BrowserLoginForm} from "@/components/journey/browser-login-form";
 import {messages} from "@/lib/preferences/display";
 import {readDisplayPreferences} from "@/lib/preferences/server";
 import {setLocale,setTheme} from "../display-actions";
@@ -29,8 +31,21 @@ export async function generateMetadata(){
  return prelaunchMetadata(locale,{title:copy[locale].title,description:copy[locale].closed});
 }
 
-export default async function LoginPage(){
+export default async function LoginPage({
+ searchParams,
+}: {
+ searchParams?: Promise<{ staging?: string }>;
+}){
+ const sp = searchParams ? await searchParams : {};
  const {locale,theme}=await readDisplayPreferences();
+ const cookieStore = await cookies();
+ const stagingLoginEnabled =
+  process.env.NEXT_PUBLIC_STAGING_LOGIN_ENABLED === "true" ||
+  process.env.STAGING_LOGIN === "true" ||
+  sp.staging === "1" ||
+  cookieStore.get("usayd_staging_session") !== undefined ||
+  cookieStore.get("usayd_staging_login")?.value === "true";
+
  const c=copy[locale],m=messages[locale];
  return <AuthShell locale={locale} brandContent={<div className="login-brand-content"><LoginArt/><div className="login-brand-copy"><p className="login-eyebrow">{c.eyebrow}</p><p className="login-brand-headline">{c.headline}</p><p className="login-brand-description">{c.description}</p></div></div>}>
   <div className="login-preview">
@@ -41,13 +56,24 @@ export default async function LoginPage(){
    </div>
    <section className="login-panel" aria-labelledby="login-title">
     <header className="login-heading"><p className="u-cap">{c.intro}</p><h1 className="u-h1" id="login-title">{c.title}</h1></header>
-    {/* Closed publication: never present a simulated credential form. */}
-    <div className="login-closed" role="status">
-     <span className="login-lock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>
-     <div className="login-closed-copy"><strong>{c.closed}</strong><p>{c.note}</p></div>
-    </div>
-    <Link href="/programs" className="u-btn p">{c.programs}</Link>
-    <Button disabled size="lg" variant="secondary">{c.title}</Button>
+    {stagingLoginEnabled ? (
+     <div className="u-col" style={{display:"grid",gap:16}}>
+      <div role="status" className="u-cap" style={{padding:"12px 16px",background:"var(--bg-subtle)",borderRadius:"12px",border:"1px solid var(--line)"}}>
+       {locale==="ar" ? "وضع المعاينة والتحقق (Staging QA Login مفعّل)" : "Staging QA Login mode is active."}
+      </div>
+      <BrowserLoginForm locale={locale} />
+     </div>
+    ) : (
+     <>
+      {/* Closed publication: never present a simulated credential form. */}
+      <div className="login-closed" role="status">
+       <span className="login-lock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>
+       <div className="login-closed-copy"><strong>{c.closed}</strong><p>{c.note}</p></div>
+      </div>
+      <Link href="/programs" className="u-btn p">{c.programs}</Link>
+      <Button disabled size="lg" variant="secondary">{c.title}</Button>
+     </>
+    )}
    </section>
   </div>
  </AuthShell>;
