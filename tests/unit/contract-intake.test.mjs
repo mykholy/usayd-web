@@ -97,3 +97,17 @@ test("v0.12.0 producer pin manifest is well-formed and pins 62 operations at exa
   assert.equal(pin12.sha256,"e3fc87dd17496b263991dd592b2597b57b6396eb71afa663d28641badb537af7");
 });
 
+test("v0.15.0 producer pin manifest is well-formed and pins 69 operations at exact SHA",()=>{
+  const pin15=JSON.parse(read("implemented-v0.15.0.manifest.json"));
+  assert.equal(pin15.producer,"mykholy/usayd-api");
+  assert.equal(pin15.version,"0.15.0");
+  assert.equal(pin15.operation_count,69);
+  assert.match(pin15.commit,/^[0-9a-f]{40}$/);
+  assert.match(pin15.blob,/^[0-9a-f]{40}$/);
+  assert.match(pin15.sha256,/^[0-9a-f]{64}$/);
+  assert.equal(pin15.commit,"881dd568206eb608d09827d5c99388ad068f525d");
+  assert.equal(pin15.blob,"45a7ff00e618b511f48de671641605fe8700a04e");
+  assert.equal(pin15.sha256,"fb8c4988a61a3284b29719b4ef9e1690c41e1b9a465ea256c0cc9b97eeb1876d");
+});
+
+
