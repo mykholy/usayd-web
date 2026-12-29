@@ -14,9 +14,14 @@ const nav = (role: PortalRole, l: Locale, p: string) => role === "learner"
       { href: "/learner", label: l === "ar" ? "لوحة المتعلم" : "Overview", current: p === "/learner" },
       { href: "/learner/bookings", label: l === "ar" ? "حجز الحصص" : "Bookings", current: p === "/learner/bookings" },
       { href: "/learner/subscription", label: l === "ar" ? "الاشتراك والتسعير" : "Subscription", current: p === "/learner/subscription" },
+      { href: "/learner/profile", label: l === "ar" ? "الملف الشخصي" : "Profile", current: p === "/learner/profile" },
+      { href: "/learner/payments", label: l === "ar" ? "المدفوعات والائتمان" : "Payments & Credit", current: p === "/learner/payments" },
+      { href: "/learner/learning-plan", label: l === "ar" ? "خطة التعلم" : "Learning Plan", current: p === "/learner/learning-plan" },
+      { href: "/teachers", label: l === "ar" ? "المعلمون" : "Teachers", current: p === "/teachers" },
       { href: "/programs", label: l === "ar" ? "البرامج" : "Programs" },
     ]
   : [
+
       { href: role === "teacher" ? "/teacher" : "/admin", label: role === "teacher" ? (l === "ar" ? "جدول المعلم" : "Schedule") : (l === "ar" ? "لوحة العمليات" : "Operations"), current: p === (role === "teacher" ? "/teacher" : "/admin") },
       { href: "/programs", label: l === "ar" ? "البرامج" : "Programs" },
     ];
