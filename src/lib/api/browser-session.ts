@@ -4,8 +4,8 @@ import type { FormProblem } from "../forms/problem-errors";
 export type SessionLocale = "ar" | "en";
 export type SessionUser = {id:string; name:string; email:string; locale:SessionLocale};
 export type SessionProfile = SessionUser & {timezone:string; roles:string[]; verification_status:string};
-export type RegisterInput = {name:string; email:string; password:string; password_confirmation:string; locale?:SessionLocale; timezone?:string};
-export const REGISTER_FIELDS = ["name","email","password","password_confirmation","locale","timezone"] as const;
+export type RegisterInput = {name:string; email:string; password:string; password_confirmation:string; locale?:SessionLocale; timezone?:string; phone?:string};
+export const REGISTER_FIELDS = ["name","email","password","password_confirmation","locale","timezone","phone"] as const;
 type Dict = Record<string, unknown>;
 type FailureKind = "http" | "network" | "timeout" | "contract" | "csrf" | "busy";
 const record = (value:unknown):value is Dict => !!value && typeof value==="object" && !Array.isArray(value);
@@ -120,10 +120,12 @@ export function createBrowserSessionClient(options:Options) {
         ||!text(input.password)||input.password.length<8||input.password.length>4096
         ||!text(input.password_confirmation)||input.password_confirmation!==input.password
         ||(input.locale!==undefined&&!locale(input.locale))
-        ||(input.timezone!==undefined&&(!text(input.timezone)||input.timezone.trim().length>64))) {
+        ||(input.timezone!==undefined&&(!text(input.timezone)||input.timezone.trim().length>64))
+        ||(input.phone!==undefined&&input.phone!==null&&input.phone!==""&&(!text(input.phone)||!/^\+[1-9]\d{1,14}$/.test(input.phone.trim())))) {
         throw new Error("Invalid registration input");
       }
       const tz=input.timezone?.trim();
+      const phone=input.phone?.trim();
       return mutate(async()=>{
         await request("GET","/sanctum/csrf-cookie",204);
         const token=readCsrfCookie(document.cookie);
@@ -134,6 +136,7 @@ export function createBrowserSessionClient(options:Options) {
           password_confirmation:input.password_confirmation,
           locale:input.locale??options.locale,
           ...(tz?{timezone:tz}:{}),
+          ...(phone?{phone}:{}),
         };
         const payload=await request("POST","/api/v1/auth/register",201,body,token,REGISTER_FIELDS);
         if(!record(payload)||!record(payload.data)||payload.data.session_authenticated!==true

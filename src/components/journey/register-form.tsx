@@ -24,10 +24,12 @@ const copy = {
     legend: "بيانات إنشاء الحساب",
     name: "الاسم الكامل",
     email: "البريد الإلكتروني",
+    phone: "رقم الهاتف (اختياري بصيغة E.164، مثال: +201012345678)",
     password: "كلمة المرور (8 أحرف على الأقل)",
     confirm: "تأكيد كلمة المرور",
     timezone: "المنطقة الزمنية (اختياري)",
     tzDefault: "تحديد تلقائي / غير محدد",
+    adultNotice: "التسجيل متاح للمشاركين البالغين في هذه المرحلة التجريبية.",
     show: "إظهار كلمات المرور",
     hide: "إخفاء كلمات المرور",
     submit: "إنشاء حساب",
@@ -47,10 +49,12 @@ const copy = {
     legend: "Account registration details",
     name: "Full name",
     email: "Email address",
+    phone: "Phone number (optional E.164 format, e.g. +12125550199)",
     password: "Password (minimum 8 characters)",
     confirm: "Confirm password",
     timezone: "Timezone (optional)",
     tzDefault: "Not specified (default)",
+    adultNotice: "Registration is open for adult participants in this pilot phase.",
     show: "Show passwords",
     hide: "Hide passwords",
     submit: "Create account",
@@ -68,11 +72,19 @@ const copy = {
   },
 } as const;
 
-type RegisterField = "name" | "email" | "password" | "password_confirmation" | "timezone";
+type RegisterField = "name" | "email" | "phone" | "password" | "password_confirmation" | "timezone";
 
 const schema = {
   name: requiredText({ min: 1, max: 255 }),
   email: requiredText({ min: 3, max: 255, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ }),
+  phone: (value: FormDataEntryValue | null) => {
+    if (value === null || value === "") return { ok: true as const, value: "" };
+    if (typeof value !== "string") return { ok: false as const, code: "invalid" as const };
+    const trimmed = value.trim();
+    if (!trimmed) return { ok: true as const, value: "" };
+    if (!/^\+[1-9]\d{1,14}$/.test(trimmed)) return { ok: false as const, code: "invalid" as const };
+    return { ok: true as const, value: trimmed };
+  },
   password: requiredText({ min: 8, max: 4096, trim: false }),
   password_confirmation: requiredText({ min: 8, max: 4096, trim: false }),
   timezone: (value: FormDataEntryValue | null) => {
@@ -113,6 +125,9 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     if (parsed.ok && parsed.values.password !== parsed.values.password_confirmation) {
       nextErrors.password_confirmation = c.mismatch;
     }
+    if (nextErrors.phone) {
+      nextErrors.phone = locale === "ar" ? "يجب أن يكون رقم الهاتف بصيغة E.164 الصحيحة (مثل +201012345678)." : "Enter a valid E.164 phone number (e.g. +12125550199).";
+    }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       setSummary(c.review);
@@ -134,6 +149,7 @@ export function RegisterForm({ locale }: { locale: Locale }) {
         password_confirmation: parsed.values.password_confirmation,
         locale,
         ...(parsed.values.timezone ? { timezone: parsed.values.timezone } : {}),
+        ...(parsed.values.phone ? { phone: parsed.values.phone } : {}),
       });
       form.reset();
       setShow(false);
@@ -145,7 +161,7 @@ export function RegisterForm({ locale }: { locale: Locale }) {
           setSummary(c.csrf);
         } else if (err.status === 422 && err.problem) {
           const mapped: Partial<Record<RegisterField, string>> = {};
-          for (const key of ["name", "email", "password", "password_confirmation", "timezone"] as const) {
+          for (const key of ["name", "email", "phone", "password", "password_confirmation", "timezone"] as const) {
             const msg = err.problem.fieldErrors[key];
             if (msg) mapped[key] = msg;
           }
@@ -223,6 +239,23 @@ export function RegisterForm({ locale }: { locale: Locale }) {
             {fieldErrors.email && <span id="reg-email-error" className="u-help err">{fieldErrors.email}</span>}
           </label>
 
+          <label className="u-field" htmlFor="reg-phone">
+            {c.phone}
+            <input
+              id="reg-phone"
+              name="phone"
+              type="tel"
+              dir="ltr"
+              autoComplete="tel"
+              maxLength={32}
+              className="u-input"
+              placeholder="+12125550199"
+              aria-invalid={fieldErrors.phone ? "true" : undefined}
+              aria-describedby={fieldErrors.phone ? "reg-phone-error" : undefined}
+            />
+            {fieldErrors.phone && <span id="reg-phone-error" className="u-help err">{fieldErrors.phone}</span>}
+          </label>
+
           <label className="u-field" htmlFor="reg-password">
             {c.password}
             <input
@@ -274,6 +307,8 @@ export function RegisterForm({ locale }: { locale: Locale }) {
             </select>
             {fieldErrors.timezone && <span id="reg-timezone-error" className="u-help err">{fieldErrors.timezone}</span>}
           </label>
+
+          <p className="u-t" style={{ fontSize: "0.9rem", color: "var(--tx-muted)", margin: "4px 0" }}>{c.adultNotice}</p>
 
           <button type="button" className="u-btn s" aria-pressed={show} onClick={() => setShow((v) => !v)}>
             {show ? c.hide : c.show}
