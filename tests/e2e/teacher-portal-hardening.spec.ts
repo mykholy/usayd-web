@@ -22,7 +22,7 @@ test("teacher records excused attendance successfully", async ({ page, context, 
   await page.route("**/api/v1/lessons/bk-1/attendance", async (r) => {
     const body = r.request().postDataJSON() as { status: string };
     recordedStatus = body.status;
-    return r.fulfill(ok({ data: { success: true } }));
+    return r.fulfill(ok({ data: { id: "att-1", booking_id: "bk-1", status: body.status, coverage_seconds: 1800 } }));
   });
 
   await page.goto("/teacher");
@@ -57,9 +57,9 @@ test("teacher adds and deletes availability slots", async ({ page, context, base
   await page.route("**/api/v1/teacher/availability", async (r) => {
     if (r.request().method() === "POST") {
       const b = r.request().postDataJSON() as { starts_at: string; ends_at: string };
-      const newSlot = { id: "slot-new", teacher_id: "teacher-1", starts_at: b.starts_at, ends_at: b.ends_at, status: "open" };
+      const newSlot = { id: "slot-new", teacher_id: "teacher-1", program_id: "prog-1", starts_at: b.starts_at, ends_at: b.ends_at, status: "open" };
       slots.push(newSlot);
-      return r.fulfill(ok(newSlot, 201));
+      return r.fulfill(ok({ data: newSlot }, 201));
     }
     return r.fulfill(ok({ data: slots }));
   });
@@ -67,7 +67,7 @@ test("teacher adds and deletes availability slots", async ({ page, context, base
     if (r.request().method() === "DELETE") {
       const idx = slots.findIndex((s) => s.id === "slot-new");
       if (idx >= 0) slots.splice(idx, 1);
-      return r.fulfill(ok({ success: true }));
+      return r.fulfill(ok({ data: { success: true } }));
     }
     return r.fulfill(prob(404));
   });
