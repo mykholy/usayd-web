@@ -118,3 +118,44 @@ test("register form validates locally, maps RFC 7807 422, shows honest 409/429/5
   await submitWith("201");
   await expect(page.getByRole("status")).toContainText("Your account was created");
 });
+
+test("register form validates optional E.164 phone and displays adult pilot notice", async ({ page, context, baseURL }) => {
+  if (!baseURL) throw Error("Missing local origin");
+  await context.addCookies([{ name: "usayd_locale", value: "en", url: baseURL }]);
+  await page.goto("/register");
+
+  await expect(page.getByText("Registration is open for adult participants in this pilot phase.")).toBeVisible();
+
+  // Invalid phone
+  await page.locator("#reg-name").fill("Test User");
+  await page.locator("#reg-email").fill("test@example.invalid");
+  await page.locator("#reg-phone").fill("not-e164");
+  await page.locator("#reg-password").fill("strongpass123");
+  await page.locator("#reg-password-confirm").fill("strongpass123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.locator("#reg-phone-error")).toContainText("Enter a valid E.164 phone number");
+
+  // Valid phone
+  await page.locator("#reg-phone").fill("+12125550199");
+  await page.route("**/sanctum/csrf-cookie", async (route) => {
+    await context.addCookies([{ name: "XSRF-TOKEN", value: "reg-csrf%3D", url: baseURL }]);
+    await route.fulfill({ status: 204 });
+  });
+  await page.route("**/api/v1/auth/register", async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.phone).toBe("+12125550199");
+    return route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        data: {
+          user: { id: "u-2", name: "Test User", email: "test@example.invalid", locale: "en" },
+          session_authenticated: true,
+        },
+      }),
+    });
+  });
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).toContainText("Your account was created");
+});
+

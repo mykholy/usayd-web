@@ -269,7 +269,7 @@ export function createMvpClient(opts: MvpClientOptions) {
   if (!int(to) || to < 1 || to > 30000) throw new Error("Invalid timeout");
   const csrf = opts.getCsrfToken ?? (() => { if (typeof document === "undefined") throw new MvpApiError("csrf", msg[locale].csrf, 419); return readCsrfCookie(document.cookie); });
 
-  async function req<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, parse: (p: unknown) => T | null, o?: { body?: Dict; key?: string; fields?: readonly string[]; headers?: Record<string, string> }): Promise<T> {
+  async function req<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, parse: (p: unknown) => T | null, o?: { body?: Dict; key?: string; fields?: readonly string[]; headers?: Record<string, string> }): Promise<T> {
     const h: Record<string, string> = { Accept: "application/json", "Accept-Language": locale, ...o?.headers };
     if (method !== "GET") { try { h["X-XSRF-TOKEN"] = csrf(); } catch { throw new MvpApiError("csrf", msg[locale].csrf, 419); } h["Content-Type"] = "application/json"; }
     if (o?.key !== undefined) { assertKey(o.key); h["Idempotency-Key"] = o.key; }
@@ -293,7 +293,7 @@ export function createMvpClient(opts: MvpClientOptions) {
   const one = <T>(fn: (v: unknown) => T | null) => (p: unknown) => rec(p) ? fn(p.data) : null;
   const many = <T>(fn: (v: unknown) => T | null) => (p: unknown) => parseList(p, fn);
   const qs = (p?: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(p ?? {})) if (v) u.set(k, v); return u.size ? `?${u}` : ""; };
-  const adminMut = (method: "POST" | "PUT", path: string, body: Dict, reason: string) => {
+  const adminMut = (method: "POST" | "PUT" | "PATCH", path: string, body: Dict, reason: string) => {
     const clean = reason.trim(); if (!clean) throw new MvpApiError("validation", msg[locale].rsn, 422);
     return req(method, path, one((v) => rec(v) ? (v as AdminRecord) : null), { body, headers: { "X-Audit-Reason": clean } });
   };
@@ -341,5 +341,10 @@ export function createMvpClient(opts: MvpClientOptions) {
     listFeatureFlags: () => req("GET", "/api/v1/admin/feature-flags", many(parseFl)),
     updateFeatureFlag: (fk: string, i: UpdateFeatureFlagInput) => { const reason = i.reason.trim(); if (!reason) throw new MvpApiError("validation", msg[locale].rsn, 422); return req("PUT", `/api/v1/admin/feature-flags/${seg(fk)}`, one(parseFl), { body: { enabled: i.enabled, reason }, fields: ["enabled", "reason"] }); },
     getQueueMetrics: () => req("GET", "/api/v1/queue/metrics", (p) => rec(p) ? p : null),
+    getAdminSummary: () => req("GET", "/api/v1/admin/summary", (p) => rec(p) ? p : null),
+    getAdminRoles: () => req("GET", "/api/v1/admin/roles", many((v) => rec(v) ? (v as AdminRecord) : null)),
+    updateAdminUser: (id: string, body: Dict, reason: string) => adminMut("PATCH", `/api/v1/admin/users/${seg(id)}`, body, reason),
+    updateAdminSubscription: (id: string, body: Dict, reason: string) => adminMut("PATCH", `/api/v1/admin/subscriptions/${seg(id)}`, body, reason),
+    refundDecisionPayment: (id: string, body: Dict, reason: string) => adminMut("POST", `/api/v1/admin/payments/${seg(id)}/refund-decision`, body, reason),
   };
 }
