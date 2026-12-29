@@ -18,7 +18,8 @@ test("teacher bulk availability and learner progress parity", async ({ page, con
 
   await page.goto("/teacher");
   await expect(page.getByText("Bulk availability editor")).toBeVisible();
-  await page.getByLabel("Start Date & Time").fill("2026-12-30T10:00");
+  await page.getByLabel("Slot Date").fill("2026-12-30");
+  await page.getByLabel("Slot Time").fill("10:00");
   await page.getByRole("button", { name: "Save bulk availability" }).click();
   await expect(page.getByText("Bulk availability saved successfully.")).toBeVisible();
 
