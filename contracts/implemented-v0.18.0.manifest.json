@@ -1,0 +1,11 @@
+{
+  "producer": "mykholy/usayd-api",
+  "commit": "53a0014110cf12cc9969cbd87ad0c0f77231f29b",
+  "blob": "f255eaa0d7c4538e4ef3b0766aad7f71d023b3dc",
+  "version": "0.18.0",
+  "sha256": "8fbb5073547b69a106644a70a7c570a4b7291f98a829ce1f2928f06d756b02a4",
+  "operation_count": 79,
+  "previous_pinned_version": "0.15.0",
+  "classification": "verified producer main SHA256 pin; full OpenAPI 0.18.0 artifact stored in usayd-api docs/api/implemented.openapi.json (not a signed release or production approval)",
+  "notes": "adds payments read/receipts/credit-history (0.16.0), admin summary/roles/user-sub-refund ops (0.17.0), and public teacher discovery/availability (0.18.0) on top of 0.15.0."
+}
