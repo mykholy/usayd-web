@@ -1,13 +1,13 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import axe from "axe-core";
 
-const profile = { id: "user-1", name: "Ahmed Learner", email: "ahmed@example.invalid", locale: "ar", timezone: "Africa/Cairo", roles: ["learner"], verification_status: "verified" };
+const profile = { id: 1, name: "Ahmed Learner", email: "ahmed@example.invalid", locale: "ar", timezone: "Africa/Cairo", roles: ["learner"], verification_status: "verified" };
 const timezones = [{ id: "Africa/Cairo", city_label_ar: "القاهرة", city_label_en: "Cairo", utc_offset_now: "+02:00" }, { id: "Asia/Riyadh", city_label_ar: "الرياض", city_label_en: "Riyadh", utc_offset_now: "+03:00" }];
-const payments = [{ id: "pay-1", user_id: "user-1", subscription_id: "sub-1", amount_minor: 50000, currency_code: "EGP", status: "succeeded", provider: "sandbox", created_at: "2026-12-01T00:00:00Z" }];
-const receipt = { receipt_number: "RCP-001", transaction_id: "pay-1", amount_minor: 50000, currency_code: "EGP", paid_at: "2026-12-01T00:01:00Z", items: [{ description: "Quran 4 Lessons", amount_minor: 50000 }], is_sandbox: true };
-const credits = [{ id: "cred-1", subscription_id: "sub-1", change_amount: 4, balance_after: 4, reason: "subscription_started", created_at: "2026-12-01T00:00:00Z" }];
+const payments = [{ id: 1, user_id: 1, subscription_id: 1, amount_minor: 50000, currency_code: "EGP", status: "succeeded", provider: "sandbox", created_at: "2026-12-01T00:00:00Z" }];
+const receipt = { receipt_number: "USYD-RCPT-00000001", payment_id: 1, subscription_id: 1, total_minor: 50000, subtotal_minor: 50000, discount_minor: 0, tax_minor: 0, currency_code: "EGP", paid_at: "2026-12-01T00:01:00Z", is_sandbox: true };
+const credits = { subscription_id: 1, status: "active", credits_remaining: 4, events: [{ id: 1, action: "webhook.payment.succeeded", subject_type: "payment_transaction", subject_id: "1", reason: "subscription_started", occurred_at: "2026-12-01T00:00:00Z" }] };
 const plan = { id: 1, user_id: 1, title: "Quran Memorization Plan", status: "active", curriculum_level: "Level 1", goals: "Memorize Surah Al-Baqarah", notes: "Regular practice", revision: 0 };
-const sub = { id: "sub-1", plan_code: "quran-4", status: "active", credits_remaining: 4, currency_code: "EGP", current_period_start: "2026-12-01T00:00:00Z", current_period_end: "2027-01-01T00:00:00Z" };
+const sub = { id: 1, plan_code: "quran-4", status: "active", credits_remaining: 4, currency_code: "EGP", current_period_start: "2026-12-01T00:00:00Z", current_period_end: "2027-01-01T00:00:00Z" };
 
 const ok = (b: unknown, s = 200) => ({ status: s, contentType: "application/json", body: JSON.stringify(b) });
 const audit = async (p: Page) => {
@@ -30,9 +30,9 @@ for (const locale of ["ar", "en"] as const) {
     await page.route("**/api/v1/me/preferences", async (r) => r.request().method() === "PATCH" ? (prefKey = await r.request().headerValue("idempotency-key"), r.fulfill(ok({ data: { locale, timezone_id: "Asia/Riyadh" } }))) : r.fulfill(ok({ data: { locale, timezone_id: "Africa/Cairo" } })));
     await page.route("**/api/v1/me/payments", (r) => r.fulfill(ok({ data: payments })));
     await page.route("**/api/v1/subscriptions", (r) => r.fulfill(ok({ data: [sub] })));
-    await page.route("**/api/v1/subscriptions/sub-1/credit-history", (r) => r.fulfill(ok({ data: credits })));
-    await page.route("**/api/v1/payments/pay-1", (r) => r.fulfill(ok({ data: payments[0] })));
-    await page.route("**/api/v1/payments/pay-1/receipt", (r) => r.fulfill(ok({ data: receipt })));
+    await page.route("**/api/v1/subscriptions/1/credit-history", (r) => r.fulfill(ok({ data: credits })));
+    await page.route("**/api/v1/payments/1", (r) => r.fulfill(ok({ data: payments[0] })));
+    await page.route("**/api/v1/payments/1/receipt", (r) => r.fulfill(ok({ data: receipt })));
     await page.route("**/api/v1/learning-plans/1", async (r) => r.request().method() === "PUT" ? (planKey = await r.request().headerValue("idempotency-key"), r.fulfill(ok({ data: { ...plan, goals: "Updated goals" } }))) : r.fulfill(ok({ data: plan })));
 
     // Test profile page
@@ -45,9 +45,9 @@ for (const locale of ["ar", "en"] as const) {
 
     // Test payments page
     await page.goto("/learner/payments");
-    await expect(page.getByText("RCP-001")).toBeVisible();
+    await expect(page.getByText("succeeded")).toBeVisible();
     await page.getByRole("button", { name: ar ? "عرض الإيصال" : "View Receipt" }).click();
-    await expect(page.getByText("Official Payment Receipt")).toBeVisible();
+    await expect(page.getByText("USYD-RCPT-00000001")).toBeVisible();
     await page.getByRole("button", { name: ar ? "إغلاق" : "Close" }).click();
     await audit(page);
 

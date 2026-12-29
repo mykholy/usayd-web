@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Alert, Button, Card } from "@/components/ui/primitives";
-import { createStudentExtrasClient, type CreditHistoryEntry, type PaymentReceipt, type PaymentTransaction } from "@/lib/api/student-extras-client";
+import { createStudentExtrasClient, type CreditEvent, type PaymentReceipt, type PaymentTransaction } from "@/lib/api/student-extras-client";
 import type { Subscription } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
 import { portalErrorMessage } from "./portal-mappers";
@@ -47,7 +47,7 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
   const [payments, setPayments] = useState<PaymentTransaction[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [selectedSubId, setSelectedSubId] = useState<string>("");
-  const [creditHistory, setCreditHistory] = useState<CreditHistoryEntry[]>([]);
+  const [creditEvents, setCreditEvents] = useState<CreditEvent[]>([]);
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -59,7 +59,7 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
       if (pr.status === "fulfilled" && pr.value) setPayments(pr.value);
       if (sr.status === "fulfilled" && sr.value) {
         setSubscriptions(sr.value);
-        if (sr.value[0]?.id) setSelectedSubId(sr.value[0].id);
+        if (sr.value[0]?.id) setSelectedSubId(String(sr.value[0].id));
       }
       if (pr.status === "rejected" && sr.status === "rejected") {
         setErr(portalErrorMessage(locale, pr.reason));
@@ -75,15 +75,15 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
     const cl = createStudentExtrasClient({ locale });
     void cl.getCreditHistory(selectedSubId).then((res) => {
       if (!active) return;
-      if (res) setCreditHistory(res);
-    }).catch(() => { if (active) setCreditHistory([]); });
+      if (res && Array.isArray(res.events)) setCreditEvents(res.events);
+    }).catch(() => { if (active) setCreditEvents([]); });
     return () => { active = false; };
   }, [selectedSubId, locale]);
 
-  async function onViewReceipt(id: string) {
+  async function onViewReceipt(id: string | number) {
     try {
       const cl = createStudentExtrasClient({ locale });
-      const r = await cl.getPaymentReceipt(id);
+      const r = await cl.getPaymentReceipt(String(id));
       setReceipt(r);
     } catch (e) {
       setErr(portalErrorMessage(locale, e));
@@ -119,8 +119,8 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
                 </thead>
                 <tbody>
                   {payments.map((p) => (
-                    <tr key={p.id} style={{ borderBottom: "1px solid var(--border)" }}>
-                      <td style={{ padding: "0.75rem", fontFamily: "monospace" }}>#{p.id.slice(0, 8)}</td>
+                    <tr key={String(p.id)} style={{ borderBottom: "1px solid var(--border)" }}>
+                      <td style={{ padding: "0.75rem", fontFamily: "monospace" }}>#{String(p.id).slice(0, 8)}</td>
                       <td style={{ padding: "0.75rem" }}>{p.currency_code} {(p.amount_minor / 100).toFixed(2)}</td>
                       <td style={{ padding: "0.75rem" }}><span className="u-badge">{p.status}</span></td>
                       <td style={{ padding: "0.75rem" }}>{p.created_at ? new Date(p.created_at).toLocaleDateString() : "—"}</td>
@@ -141,33 +141,31 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
             {subscriptions.length > 0 && (
               <select className="u-select" value={selectedSubId} onChange={(e) => setSelectedSubId(e.target.value)}>
                 {subscriptions.map((s) => (
-                  <option key={s.id} value={s.id}>Sub #{s.id.slice(0, 8)} ({s.plan_code})</option>
+                  <option key={String(s.id)} value={String(s.id)}>Sub #{String(s.id).slice(0, 8)} ({s.plan_code})</option>
                 ))}
               </select>
             )}
           </div>
-          {!creditHistory.length ? (
+          {!creditEvents.length ? (
             <p className="u-muted u-bs">{c.noCredits}</p>
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: locale === "ar" ? "right" : "left" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                    <th style={{ padding: "0.75rem" }}>Change</th>
-                    <th style={{ padding: "0.75rem" }}>Balance After</th>
+                    <th style={{ padding: "0.75rem" }}>Action</th>
+                    <th style={{ padding: "0.75rem" }}>Subject</th>
                     <th style={{ padding: "0.75rem" }}>Reason</th>
                     <th style={{ padding: "0.75rem" }}>Date</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {creditHistory.map((ch) => (
-                    <tr key={ch.id} style={{ borderBottom: "1px solid var(--border)" }}>
-                      <td style={{ padding: "0.75rem", color: ch.change_amount >= 0 ? "green" : "red", fontWeight: 600 }}>
-                        {ch.change_amount > 0 ? `+${ch.change_amount}` : ch.change_amount}
-                      </td>
-                      <td style={{ padding: "0.75rem" }}>{ch.balance_after}</td>
-                      <td style={{ padding: "0.75rem" }}>{ch.reason}</td>
-                      <td style={{ padding: "0.75rem" }}>{ch.created_at ? new Date(ch.created_at).toLocaleString() : "—"}</td>
+                  {creditEvents.map((ev) => (
+                    <tr key={ev.id} style={{ borderBottom: "1px solid var(--border)" }}>
+                      <td style={{ padding: "0.75rem", fontWeight: 600 }}>{ev.action}</td>
+                      <td style={{ padding: "0.75rem" }}>{ev.subject_type} #{ev.subject_id}</td>
+                      <td style={{ padding: "0.75rem" }}>{ev.reason ?? "—"}</td>
+                      <td style={{ padding: "0.75rem" }}>{ev.occurred_at ? new Date(ev.occurred_at).toLocaleString() : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -183,14 +181,12 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
             <h3 className="u-h3" style={{ marginBottom: "1rem" }}>{c.receiptTitle}</h3>
             <p className="u-bs"><strong>{c.receiptNo}:</strong> {receipt.receipt_number}</p>
             <p className="u-bs"><strong>Paid at:</strong> {new Date(receipt.paid_at).toLocaleString()}</p>
-            <p className="u-bs"><strong>Total:</strong> {receipt.currency_code} {(receipt.amount_minor / 100).toFixed(2)}</p>
+            <p className="u-bs"><strong>Total:</strong> {receipt.currency_code} {(receipt.total_minor / 100).toFixed(2)}</p>
             <div style={{ margin: "1rem 0", borderTop: "1px solid var(--border)", paddingTop: "1rem" }}>
-              {receipt.items.map((it, idx) => (
-                <div key={idx} style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-                  <span>{it.description}</span>
-                  <span>{receipt.currency_code} {(it.amount_minor / 100).toFixed(2)}</span>
-                </div>
-              ))}
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.5rem" }}>
+                <span>Subtotal</span>
+                <span>{receipt.currency_code} {(receipt.subtotal_minor / 100).toFixed(2)}</span>
+              </div>
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "1rem", marginTop: "1.5rem" }}>
               <Button variant="secondary" onClick={() => setReceipt(null)}>{c.close}</Button>

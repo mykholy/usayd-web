@@ -5,7 +5,7 @@ import { MvpApiError, type MvpClientOptions } from "./mvp-client";
 import { mapFormProblem } from "../forms/problem-errors";
 
 export type UserProfile = {
-  id: string;
+  id: string | number;
   name: string;
   email: string;
   locale: Locale;
@@ -22,9 +22,9 @@ export type TimezoneInfo = {
 };
 
 export type PaymentTransaction = {
-  id: string;
-  user_id: string;
-  subscription_id?: string | null;
+  id: string | number;
+  user_id: string | number;
+  subscription_id?: string | number | null;
   amount_minor: number;
   currency_code: string;
   status: string;
@@ -35,21 +35,31 @@ export type PaymentTransaction = {
 
 export type PaymentReceipt = {
   receipt_number: string;
-  transaction_id: string;
-  amount_minor: number;
+  payment_id: number;
+  subscription_id?: number | null;
+  total_minor: number;
+  subtotal_minor: number;
+  discount_minor: number;
+  tax_minor: number;
   currency_code: string;
   paid_at: string;
-  items: Array<{ description: string; amount_minor: number }>;
   is_sandbox: boolean;
 };
 
-export type CreditHistoryEntry = {
-  id: string;
-  subscription_id: string;
-  change_amount: number;
-  balance_after: number;
-  reason: string;
-  created_at: string;
+export type CreditEvent = {
+  id: number;
+  action: string;
+  subject_type: string;
+  subject_id: string;
+  reason?: string;
+  occurred_at?: string;
+};
+
+export type CreditHistoryResponse = {
+  subscription_id: number;
+  status: string;
+  credits_remaining: number;
+  events: CreditEvent[];
 };
 
 export type LearningPlan = {
@@ -128,7 +138,7 @@ export function createStudentExtrasClient(opts: MvpClientOptions) {
     },
     getPaymentDetail: (paymentId: string) => req("GET", `/api/v1/payments/${paymentId}`, (v) => (v && typeof v === "object" ? (v as PaymentTransaction) : null)),
     getPaymentReceipt: (paymentId: string) => req("GET", `/api/v1/payments/${paymentId}/receipt`, (v) => (v && typeof v === "object" ? (v as PaymentReceipt) : null)),
-    getCreditHistory: (subscriptionId: string) => req("GET", `/api/v1/subscriptions/${subscriptionId}/credit-history`, (v) => (Array.isArray(v) ? (v as CreditHistoryEntry[]) : null)),
+    getCreditHistory: (subscriptionId: string | number) => req("GET", `/api/v1/subscriptions/${subscriptionId}/credit-history`, (v) => (v && typeof v === "object" ? (v as CreditHistoryResponse) : null)),
     getLearningPlan: (planId: string | number) => req("GET", `/api/v1/learning-plans/${planId}`, (v) => (v && typeof v === "object" ? (v as LearningPlan) : null)),
     updateLearningPlan: (planId: string | number, body: { title?: string; status?: string; curriculum_level?: string; goals?: string; notes?: string; expected_revision?: number }, key: string) => {
       return req("PUT", `/api/v1/learning-plans/${planId}`, (v) => (v && typeof v === "object" ? (v as LearningPlan) : null), { body, key, fields: ["title", "status", "curriculum_level", "goals", "notes", "expected_revision"] });
