@@ -49,7 +49,7 @@ export function AdminOperationsTabs({ locale }: { locale: Locale }) {
     if (search.trim()) q.search = search.trim();
 
     createMvpClient({ locale }).listAdminResource(tab, Object.keys(q).length ? q : undefined)
-      .then((res) => { if (active) { setRows(res.data); setLoading(false); } })
+      .then((res) => { if (active) { setRows(res.data); setErr(null); setLoading(false); } })
       .catch((e) => { if (active) { setRows([]); setErr(portalErrorMessage(locale, e)); setLoading(false); } });
     return () => { active = false; };
   }, [locale, tab, role, status, search, tick]);
@@ -86,20 +86,20 @@ export function AdminOperationsTabs({ locale }: { locale: Locale }) {
     <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "flex-end" }}>
       {tab === "users" && (
         <div style={{ flex: 1, minWidth: 200 }}>
-          <SelectField label={c.labels.users} value={role} onChange={(e) => { setLoading(true); setRole(e.target.value); }}>
+          <SelectField label={c.labels.users} value={role} onChange={(e) => { setLoading(true); setRole(e.target.value); setErr(null); }}>
             <option value="">{c.roleAll}</option><option value="learner">{c.roleLearner}</option><option value="teacher">{c.roleTeacher}</option><option value="admin">{c.roleAdmin}</option>
           </SelectField>
         </div>
       )}
       {(tab === "users" || tab === "bookings" || tab === "subscriptions" || tab === "payments" || tab === "reports") && (
         <div style={{ flex: 1, minWidth: 200 }}>
-          <SelectField label={locale === "ar" ? "حالة السجل" : "Record Status"} value={status} onChange={(e) => { setLoading(true); setStatus(e.target.value); }}>
+          <SelectField label={locale === "ar" ? "حالة السجل" : "Record Status"} value={status} onChange={(e) => { setLoading(true); setStatus(e.target.value); setErr(null); }}>
             <option value="">{c.statusAll}</option><option value="active">{c.statusActive}</option><option value="suspended">{c.statusSuspended}</option><option value="pending">{c.statusPending}</option>
           </SelectField>
         </div>
       )}
       <div style={{ flex: 2, minWidth: 250 }}>
-        <TextField label={c.searchLabel} placeholder={c.searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <TextField label={c.searchLabel} placeholder={c.searchPlaceholder} value={search} onChange={(e) => { setSearch(e.target.value); setErr(null); }} />
       </div>
     </div>
     {mutable && <TextField label={c.reasonLbl} value={reason} onChange={(e) => setReason(e.target.value)} />}
