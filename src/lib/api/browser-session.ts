@@ -120,10 +120,12 @@ export function createBrowserSessionClient(options:Options) {
         ||!text(input.password)||input.password.length<8||input.password.length>4096
         ||!text(input.password_confirmation)||input.password_confirmation!==input.password
         ||(input.locale!==undefined&&!locale(input.locale))
-        ||(input.timezone!==undefined&&(!text(input.timezone)||input.timezone.trim().length>64))) {
+        ||(input.timezone!==undefined&&(!text(input.timezone)||input.timezone.trim().length>64))
+        ||(input.phone!==undefined&&input.phone!==null&&input.phone!==""&&(!text(input.phone)||!/^\+[1-9]\d{1,14}$/.test(input.phone.trim())))) {
         throw new Error("Invalid registration input");
       }
       const tz=input.timezone?.trim();
+      const phone=input.phone?.trim();
       return mutate(async()=>{
         await request("GET","/sanctum/csrf-cookie",204);
         const token=readCsrfCookie(document.cookie);
@@ -134,6 +136,7 @@ export function createBrowserSessionClient(options:Options) {
           password_confirmation:input.password_confirmation,
           locale:input.locale??options.locale,
           ...(tz?{timezone:tz}:{}),
+          ...(phone?{phone}:{}),
         };
         const payload=await request("POST","/api/v1/auth/register",201,body,token,REGISTER_FIELDS);
         if(!record(payload)||!record(payload.data)||payload.data.session_authenticated!==true
