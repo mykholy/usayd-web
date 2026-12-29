@@ -1,8 +1,8 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Button, Card } from "@/components/ui/primitives";
 import { createStudentExtrasClient, type CreditHistoryEntry, type PaymentReceipt, type PaymentTransaction } from "@/lib/api/student-extras-client";
-import { createMvpClient, type Subscription } from "@/lib/api/mvp-client";
+import type { Subscription } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
 import { portalErrorMessage } from "./portal-mappers";
 
@@ -19,9 +19,7 @@ const copy = {
     date: "التاريخ",
     receipt: "عرض الإيصال",
     close: "إغلاق",
-    reload: "تحديث",
     loading: "جاري التحميل...",
-    subscription: "الاشتراك المرتبط",
     receiptTitle: "إيصال الدفع الرسمي",
     receiptNo: "رقم الإيصال",
   },
@@ -37,9 +35,7 @@ const copy = {
     date: "Date",
     receipt: "View Receipt",
     close: "Close",
-    reload: "Reload",
     loading: "Loading payments...",
-    subscription: "Associated Subscription",
     receiptTitle: "Official Payment Receipt",
     receiptNo: "Receipt No",
   },
@@ -54,9 +50,6 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
   const [creditHistory, setCreditHistory] = useState<CreditHistoryEntry[]>([]);
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
-
-  const reload = useCallback(() => { setLoading(true); setErr(null); setTick((k) => k + 1); }, []);
 
   useEffect(() => {
     let active = true;
@@ -74,10 +67,10 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
       setLoading(false);
     });
     return () => { active = false; };
-  }, [locale, tick]);
+  }, [locale]);
 
   useEffect(() => {
-    if (!selectedSubId) { setCreditHistory([]); return; }
+    if (!selectedSubId) return;
     let active = true;
     const cl = createStudentExtrasClient({ locale });
     void cl.getCreditHistory(selectedSubId).then((res) => {

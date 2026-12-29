@@ -4,7 +4,7 @@ import { Alert, Button, Card, SelectField } from "@/components/ui/primitives";
 import { createIdempotencyKey } from "@/lib/api/mvp-client";
 import { createStudentExtrasClient, type TimezoneInfo, type UserProfile } from "@/lib/api/student-extras-client";
 import type { Locale } from "@/lib/preferences/display";
-import { classifyPortalError, portalErrorMessage, toPanelKind } from "./portal-mappers";
+import { portalErrorMessage } from "./portal-mappers";
 
 const copy = {
   ar: {
