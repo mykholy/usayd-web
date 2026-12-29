@@ -11,7 +11,7 @@ test("admin dashboard core navigation, executive summary, users, audit, and sett
   ]);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
 
-  await page.route("**/api/v1/admin/summary", (r) => r.fulfill(ok({ data: { total_learners: 120, active_learners: 95, total_teachers: 15, total_programs: 8, active_subscriptions: 80, total_bookings: 450 } })));
+  await page.route("**/api/v1/admin/summary", (r) => r.fulfill(ok({ total_learners: 120, active_learners: 95, total_teachers: 15, total_programs: 8, active_subscriptions: 80, total_bookings: 450 })));
   await page.route("**/api/v1/admin/feature-flags", (r) => r.fulfill(ok({ data: [{ key: "maintenance_mode", enabled: false, description: "Maintenance mode flag" }] })));
   await page.route("**/api/v1/queue/metrics", (r) => r.fulfill(ok({ pending_jobs: 2 })));
   await page.route("**/api/v1/admin/users*", (r) => r.fulfill(ok({ data: [{ id: 1, name: "Ahmed Learner", email: "ahmed@example.invalid", role: "learner", status: "active" }], meta: { total: 1 } })));

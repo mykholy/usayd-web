@@ -5,6 +5,7 @@ import { createMvpClient } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
 import { classifyPortalError, portalErrorMessage, toPanelKind } from "@/components/portal/portal-mappers";
 import { AdminConsole } from "@/components/portal/admin-console";
+import { AdminOperationsTabs } from "@/components/portal/admin-operations-tabs";
 
 const copy = {
   ar: {
@@ -102,8 +103,9 @@ export function AdminExecutiveDashboard({ locale }: { locale: Locale }) {
           </Card>
         </div>
 
-        {/* Embedded AdminConsole for backward compatibility with E2E tests */}
+        {/* Embedded AdminConsole and AdminOperationsTabs for backward compatibility with E2E tests */}
         <AdminConsole locale={locale} />
+        <AdminOperationsTabs locale={locale} />
       </>
     )}
   </div>;
