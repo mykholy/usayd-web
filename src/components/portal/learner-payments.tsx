@@ -139,7 +139,7 @@ export function LearnerPayments({ locale }: { locale: Locale }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
             <h2 className="u-h2">{c.credits}</h2>
             {subscriptions.length > 0 && (
-              <select className="u-select" value={selectedSubId} onChange={(e) => setSelectedSubId(e.target.value)}>
+              <select className="u-select" value={selectedSubId} onChange={(e) => setSelectedSubId(e.target.value)} aria-label={c.credits}>
                 {subscriptions.map((s) => (
                   <option key={String(s.id)} value={String(s.id)}>Sub #{String(s.id).slice(0, 8)} ({s.plan_code})</option>
                 ))}
