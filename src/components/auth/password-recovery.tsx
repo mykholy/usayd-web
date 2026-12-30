@@ -19,6 +19,10 @@ const copy = {
     successForgot: "إذا كان البريد مسجلاً، فقد تم إرسال تعليمات الاستعادة.",
     successReset: "تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.",
     backToLogin: "العودة لتسجيل الدخول",
+    passwordsMismatch: "كلمتا المرور غير متطابقتين.",
+    expiredToken: "انتهت صلاحية رمز الاستعادة أو تم استخدامه مسبقاً.",
+    invalidToken: "رمز التحقق غير صالح أو البريد الإلكتروني غير مطابق.",
+    rateLimited: "تم تجاوز الحد المسموح من المحاولات. يرجى المحاولة لاحقاً.",
   },
   en: {
     forgotTitle: "Password Recovery",
@@ -34,6 +38,10 @@ const copy = {
     successForgot: "If your email is registered, reset instructions have been sent.",
     successReset: "Password successfully reset. You can now sign in.",
     backToLogin: "Back to sign in",
+    passwordsMismatch: "Passwords do not match.",
+    expiredToken: "Password reset token has expired or already been used.",
+    invalidToken: "Invalid verification token or email address.",
+    rateLimited: "Too many requests. Please try again later.",
   },
 } as const;
 
@@ -52,6 +60,12 @@ export function PasswordRecovery({ locale, mode, initialToken }: { locale: Local
     setLoading(true);
     setError(null);
     setSuccess(false);
+
+    if (mode === "reset" && password !== confirmPassword) {
+      setError(c.passwordsMismatch);
+      setLoading(false);
+      return;
+    }
 
     try {
       let csrf = "";
@@ -72,13 +86,25 @@ export function PasswordRecovery({ locale, mode, initialToken }: { locale: Local
       const res = await fetch(endpoint, {
         method: "POST",
         headers,
-        credentials: "include",
+        credentials: "same-origin",
         body: JSON.stringify(body),
       });
 
       if (!res.ok) {
         const json = await res.json().catch(() => null);
-        throw new Error(json?.message || `Request failed with status ${res.status}`);
+        const code = json?.code || "";
+        const status = res.status;
+
+        if (status === 410 || code === "PASSWORD_RESET_TOKEN_EXPIRED") {
+          throw new Error(c.expiredToken);
+        }
+        if (status === 422 || code === "PASSWORD_RESET_TOKEN_INVALID") {
+          throw new Error(c.invalidToken);
+        }
+        if (status === 429 || code === "RATE_LIMITED") {
+          throw new Error(c.rateLimited);
+        }
+        throw new Error(json?.detail || json?.message || `Request failed with status ${status}`);
       }
 
       setSuccess(true);
@@ -96,8 +122,8 @@ export function PasswordRecovery({ locale, mode, initialToken }: { locale: Local
         <p className="u-bs u-muted">{mode === "forgot" ? c.forgotSub : c.resetSub}</p>
       </header>
 
-      {error && <div style={{ marginBottom: "1rem" }}><Alert tone="err" title={error} icon="!"><span></span></Alert></div>}
-      {success && <div style={{ marginBottom: "1rem" }}><Alert tone="ok" title={mode === "forgot" ? c.successForgot : c.successReset} icon="✓"><span></span></Alert></div>}
+      {error && <div style={{ marginBottom: "1rem" }}><Alert tone="err" title={error} icon="!" /></div>}
+      {success && <div style={{ marginBottom: "1rem" }}><Alert tone="ok" title={mode === "forgot" ? c.successForgot : c.successReset} icon="✓" /></div>}
 
       {!success && (
         <form onSubmit={handleSubmit} className="u-portal-stack" style={{ gap: "1rem" }}>
