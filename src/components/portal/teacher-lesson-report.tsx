@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LessonReportFields } from "@/components/journey/lesson-report-fields";
 import { Alert, Button, Card, LoadingSkeleton, TextAreaField } from "@/components/ui/primitives";
 import { createIdempotencyKey, createMvpClient, MvpApiError, type LessonReport } from "@/lib/api/mvp-client";
+import { getLessonDetail, type LessonDetail } from "@/lib/api/teacher-extras-client";
 import type { Locale } from "@/lib/preferences/display";
 import { classifyPortalError, portalErrorMessage, toPanelKind } from "./portal-mappers";
 
@@ -18,6 +19,7 @@ const copy = {
     present: "حاضر", absent: "غائب", late: "متأخر", excused: "بعذر",
     requiredErr: "أكمل حالة الحضور وملاحظة المتعلم والواجب قبل الإرسال.", loading: "جارٍ تحميل التقرير...",
     conflict: "تم تعديل التقرير من جلسة أخرى. أعد التحميل قبل الحفظ.",
+    briefing: "ملخص وتفاصيل الحصة", learner: "المتعلم", window: "نافذة الحصة",
   },
   en: {
     back: "Back to teacher schedule", title: "Lesson report editor", sub: "Save a draft or publish after review.",
@@ -29,6 +31,7 @@ const copy = {
     present: "Present", absent: "Absent", late: "Late", excused: "Excused",
     requiredErr: "Complete attendance, learner note, and homework before submitting.", loading: "Loading report...",
     conflict: "This report was updated elsewhere. Reload before saving.",
+    briefing: "Lesson briefing & details", learner: "Learner", window: "Window",
   },
 } as const;
 
@@ -38,6 +41,7 @@ export function TeacherLessonReport({ lessonId, locale }: { lessonId: string; lo
   const keyRef = useRef<{ sig: string; key: string } | null>(null);
   const [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [tick, setTick] = useState(0);
   const [report, setReport] = useState<LessonReport | null>(null), [confirming, setConfirming] = useState(false);
+  const [lessonDetail, setLessonDetail] = useState<LessonDetail | null>(null);
   const [loadErr, setLoadErr] = useState<{ kind: ReturnType<typeof classifyPortalError>; message: string } | null>(null);
   const [fb, setFb] = useState<{ tone: "ok" | "warn" | "err" | "lock"; message: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<string, string>>>({});
@@ -45,8 +49,17 @@ export function TeacherLessonReport({ lessonId, locale }: { lessonId: string; lo
 
   useEffect(() => {
     let active = true;
-    void createMvpClient({ locale }).getLessonReport(lessonId).then(
-      (r) => { if (active) { setReport(r); setLoading(false); } },
+    void Promise.all([
+      createMvpClient({ locale }).getLessonReport(lessonId),
+      getLessonDetail(lessonId, locale).catch(() => null),
+    ]).then(
+      ([r, detail]) => {
+        if (active) {
+          setReport(r);
+          setLessonDetail(detail);
+          setLoading(false);
+        }
+      },
       (e) => {
         if (!active) return;
         if (classifyPortalError(e) === "notFound") { setReport(null); setLoading(false); return; }
@@ -102,43 +115,53 @@ export function TeacherLessonReport({ lessonId, locale }: { lessonId: string; lo
     {!loading && loadErr && <Alert tone={toPanelKind(loadErr.kind) === "denied" ? "lock" : "err"} title={loadErr.message} icon="!" />}
     {fb && <Alert tone={fb.tone} title={fb.message} icon={fb.tone === "ok" ? "✓" : "!"} />}
     {!loading && !loadErr && (
-      <form ref={formRef} className="u-portal-stack" key={report?.id ?? "new"} onSubmit={(e) => { e.preventDefault(); void submit("draft"); }}>
-        <LessonReportFields
-          locale={locale}
-          editable={!busy}
-          attendanceOptions={attendanceOptions}
-          ratingOptions={[]}
-          passages={[]}
-          defaultAttendance={report?.attendance_status ?? ""}
-          defaultNote={report?.summary ?? ""}
-          defaultHomework={report?.homework ?? ""}
-          statusMessage={report?.status === "published" ? c.statusPublished : c.statusDraft}
-          actions={
-            <div className="u-portal-stack">
-              <div className="u-portal-actions">
-                <Button type="submit" variant="secondary" busy={busy}>{c.save}</Button>
-                <Button type="button" variant="primary" disabled={busy} onClick={() => setConfirming(true)}>{c.publish}</Button>
-                <Button type="button" variant="ghost" disabled={busy} onClick={reload}>{c.reload}</Button>
+      <>
+        {lessonDetail && (
+          <Card className="u-portal-card-wrap">
+            <h2 className="u-h2">{c.briefing}</h2>
+            <p className="u-bs u-muted">
+              {c.learner}: #{lessonDetail.learner_id} · {c.window}: <bdi>{lessonDetail.window_status}</bdi> · Status: <bdi>{lessonDetail.status}</bdi>
+            </p>
+          </Card>
+        )}
+        <form ref={formRef} className="u-portal-stack" key={report?.id ?? "new"} onSubmit={(e) => { e.preventDefault(); void submit("draft"); }}>
+          <LessonReportFields
+            locale={locale}
+            editable={!busy}
+            attendanceOptions={attendanceOptions}
+            ratingOptions={[]}
+            passages={[]}
+            defaultAttendance={report?.attendance_status ?? lessonDetail?.attendance?.status ?? ""}
+            defaultNote={report?.summary ?? ""}
+            defaultHomework={report?.homework ?? ""}
+            statusMessage={report?.status === "published" ? c.statusPublished : c.statusDraft}
+            actions={
+              <div className="u-portal-stack">
+                <div className="u-portal-actions">
+                  <Button type="submit" variant="secondary" busy={busy}>{c.save}</Button>
+                  <Button type="button" variant="primary" disabled={busy} onClick={() => setConfirming(true)}>{c.publish}</Button>
+                  <Button type="button" variant="ghost" disabled={busy} onClick={reload}>{c.reload}</Button>
+                </div>
+                {confirming && (
+                  <Alert tone="warn" title={c.confirmTitle} icon="!">
+                    <p className="u-bs">{c.confirmBody}</p>
+                    <div className="u-portal-actions" style={{ marginTop: 8 }}>
+                      <Button type="button" variant="danger" busy={busy} onClick={() => void submit("published")}>{c.confirmYes}</Button>
+                      <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>{c.cancel}</Button>
+                    </div>
+                  </Alert>
+                )}
               </div>
-              {confirming && (
-                <Alert tone="warn" title={c.confirmTitle} icon="!">
-                  <p className="u-bs">{c.confirmBody}</p>
-                  <div className="u-portal-actions" style={{ marginTop: 8 }}>
-                    <Button type="button" variant="danger" busy={busy} onClick={() => void submit("published")}>{c.confirmYes}</Button>
-                    <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>{c.cancel}</Button>
-                  </div>
-                </Alert>
-              )}
+            }
+          />
+          <Card className="u-portal-card-wrap">
+            <div className="u-portal-stack">
+              <TextAreaField label={c.strengths} name="strengths" rows={2} defaultValue={report?.strengths ?? ""} disabled={busy} error={fieldErrors.strengths} />
+              <TextAreaField label={c.nextSteps} name="next_steps" rows={2} defaultValue={report?.next_steps ?? ""} disabled={busy} error={fieldErrors.next_steps} />
             </div>
-          }
-        />
-        <Card className="u-portal-card-wrap">
-          <div className="u-portal-stack">
-            <TextAreaField label={c.strengths} name="strengths" rows={2} defaultValue={report?.strengths ?? ""} disabled={busy} error={fieldErrors.strengths} />
-            <TextAreaField label={c.nextSteps} name="next_steps" rows={2} defaultValue={report?.next_steps ?? ""} disabled={busy} error={fieldErrors.next_steps} />
-          </div>
-        </Card>
-      </form>
+          </Card>
+        </form>
+      </>
     )}
   </div>;
 }
