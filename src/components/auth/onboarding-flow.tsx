@@ -72,11 +72,8 @@ export function OnboardingFlow({ initialLocale }: { initialLocale: Locale }) {
     return () => { active = false; };
   }, [c.loadError]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
     void fetch("/api/v1/public/timezones", { headers: { Accept: "application/json" }, credentials: "same-origin" })
       .then(async (r) => {
         if (!r.ok) throw new Error("Failed to load timezones");
