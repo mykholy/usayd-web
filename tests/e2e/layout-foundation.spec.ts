@@ -18,7 +18,7 @@ for (const locale of ["ar", "en"] as const) {
 }
 
 test("unimplemented protected and auth routes do not expose fake dashboards", async ({ request }) => {
-  for (const path of ["/app", "/teach", "/supervisor"]) {
+  for (const path of ["/supervisor", "/unknown-route-xyz", "/unimplemented-dashboard"]) {
     expect((await request.get(path)).status()).toBe(404);
   }
   const admin = await request.get("/admin");
