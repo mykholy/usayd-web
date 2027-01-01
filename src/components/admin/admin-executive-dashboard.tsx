@@ -5,16 +5,31 @@ import { createMvpClient } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
 import { classifyPortalError, portalErrorMessage, toPanelKind } from "@/components/portal/portal-mappers";
 import { AdminConsole } from "@/components/portal/admin-console";
-import { AdminOperationsTabs } from "@/components/portal/admin-operations-tabs";
+
+function readNestedNumber(source: Record<string, unknown> | null, path: readonly string[]): string {
+  let cursor: unknown = source;
+  for (const key of path) {
+    if (!cursor || typeof cursor !== "object" || !(key in cursor)) return "—";
+    cursor = (cursor as Record<string, unknown>)[key];
+  }
+  return typeof cursor === "number" && Number.isFinite(cursor) ? String(cursor) : "—";
+}
+
+function unwrapSummary(raw: Record<string, unknown>): Record<string, unknown> {
+  if (raw.data && typeof raw.data === "object" && !Array.isArray(raw.data)) {
+    return raw.data as Record<string, unknown>;
+  }
+  return raw;
+}
 
 const copy = {
   ar: {
     title: "لوحة القيادة التنفيذية للإدارة",
     sub: "مؤشرات الأداء الرئيسية والملخص التشغيلي الشامل.",
     kpiLearners: "إجمالي المتعلمين",
-    kpiActiveLearners: "المتعلمون النشطون",
-    kpiTeachers: "المعلمون المعتمدون",
-    kpiPrograms: "البرامج النشطة",
+    kpiActiveLearners: "المستخدمون النشطون",
+    kpiTeachers: "المعلمون المنشورون",
+    kpiPrograms: "البرامج المنشورة",
     kpiSubscriptions: "الاشتراكات الفعالة",
     kpiBookings: "إجمالي الحجوزات",
     kpiPayments: "المدفوعات والمقبوضات",
@@ -27,9 +42,9 @@ const copy = {
     title: "Executive Operations Dashboard",
     sub: "Key performance indicators and operational summary.",
     kpiLearners: "Total Learners",
-    kpiActiveLearners: "Active Learners",
-    kpiTeachers: "Verified Teachers",
-    kpiPrograms: "Active Programs",
+    kpiActiveLearners: "Active Users",
+    kpiTeachers: "Published Teachers",
+    kpiPrograms: "Published Programs",
     kpiSubscriptions: "Active Subscriptions",
     kpiBookings: "Total Bookings",
     kpiPayments: "Payments & Revenue",
@@ -51,7 +66,7 @@ export function AdminExecutiveDashboard({ locale }: { locale: Locale }) {
     let active = true;
     const cl = createMvpClient({ locale });
     cl.getAdminSummary()
-      .then((res) => { if (active) { setSummary(res); setLoading(false); } })
+      .then((res) => { if (active) { setSummary(unwrapSummary(res)); setErr(null); setLoading(false); } })
       .catch((e) => { if (active) { setSummary(null); setErr({ kind: classifyPortalError(e), message: portalErrorMessage(locale, e) }); setLoading(false); } });
     return () => { active = false; };
   }, [locale, tick]);
@@ -79,33 +94,32 @@ export function AdminExecutiveDashboard({ locale }: { locale: Locale }) {
         <div className="u-admin-kpi-grid">
           <Card className="u-admin-kpi-card">
             <span className="u-cap u-muted">{c.kpiLearners}</span>
-            <span className="u-num"><bdi>{String(summary?.total_learners ?? summary?.learners ?? 0)}</bdi></span>
+            <span className="u-num"><bdi>{readNestedNumber(summary, ["users", "by_role", "learner"])}</bdi></span>
           </Card>
           <Card className="u-admin-kpi-card">
             <span className="u-cap u-muted">{c.kpiActiveLearners}</span>
-            <span className="u-num"><bdi>{String(summary?.active_learners ?? 0)}</bdi></span>
+            <span className="u-num"><bdi>{readNestedNumber(summary, ["users", "active"])}</bdi></span>
           </Card>
           <Card className="u-admin-kpi-card">
             <span className="u-cap u-muted">{c.kpiTeachers}</span>
-            <span className="u-num"><bdi>{String(summary?.total_teachers ?? summary?.teachers ?? 0)}</bdi></span>
+            <span className="u-num"><bdi>{readNestedNumber(summary, ["teachers", "published"])}</bdi></span>
           </Card>
           <Card className="u-admin-kpi-card">
             <span className="u-cap u-muted">{c.kpiPrograms}</span>
-            <span className="u-num"><bdi>{String(summary?.total_programs ?? summary?.programs ?? 0)}</bdi></span>
+            <span className="u-num"><bdi>{readNestedNumber(summary, ["programs", "published"])}</bdi></span>
           </Card>
           <Card className="u-admin-kpi-card">
             <span className="u-cap u-muted">{c.kpiSubscriptions}</span>
-            <span className="u-num"><bdi>{String(summary?.active_subscriptions ?? summary?.subscriptions ?? 0)}</bdi></span>
+            <span className="u-num"><bdi>{readNestedNumber(summary, ["subscriptions", "active"])}</bdi></span>
           </Card>
           <Card className="u-admin-kpi-card">
             <span className="u-cap u-muted">{c.kpiBookings}</span>
-            <span className="u-num"><bdi>{String(summary?.total_bookings ?? summary?.bookings ?? 0)}</bdi></span>
+            <span className="u-num"><bdi>{readNestedNumber(summary, ["bookings", "total"])}</bdi></span>
           </Card>
         </div>
 
-        {/* Embedded AdminConsole and AdminOperationsTabs for backward compatibility with E2E tests */}
+        {/* AdminConsole already renders AdminOperationsTabs */}
         <AdminConsole locale={locale} />
-        <AdminOperationsTabs locale={locale} />
       </>
     )}
   </div>;

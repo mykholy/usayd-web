@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, SelectField, StatusChip, TextField } from "@/components/ui/primitives";
 import { createMvpClient, type AdminRecord } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
@@ -11,6 +11,7 @@ const copy = {
     sub: "دليل المستخدمين، الصلاحيات، وملف المتعلم الشامل (Learner 360).",
     tabUsers: "المستخدمون",
     tabRoles: "الأدوار والصلاحيات",
+    searchLabel: "بحث في المستخدمين",
     search: "بحث بالاسم أو البريد...",
     roleAll: "كل الأدوار",
     learner: "متعلم",
@@ -24,18 +25,35 @@ const copy = {
     view360: "عرض الملف 360",
     editUser: "تعديل المستخدم",
     reasonLbl: "سبب التعديل الإداري (إلزامي)",
+    reasonPlaceholder: "مثال: تحديث مراجعة الحساب",
     reasonReq: "أدخل سبب التعديل قبل الحفظ.",
     saved: "تم تحديث المستخدم بنجاح.",
     close: "إغلاق",
     save: "حفظ التعديلات",
     role: "الدور",
     status: "الحالة",
+    colId: "المعرّف",
+    colNameEmail: "الاسم / البريد",
+    colRole: "الدور",
+    colStatus: "الحالة",
+    colActions: "الإجراءات",
+    profileTitle: "ملف المتعلم 360",
+    profileLabel: "تفاصيل ملف المتعلم 360",
+    fieldName: "الاسم",
+    fieldEmail: "البريد الإلكتروني",
+    fieldPhone: "الهاتف",
+    fieldCountry: "الدولة",
+    fieldLocale: "اللغة",
+    fieldTimezone: "المنطقة الزمنية",
+    fieldRole: "الدور",
+    fieldStatus: "الحالة",
   },
   en: {
     title: "Users & Staff Management",
     sub: "User directory, permissions, and Learner 360 profile view.",
     tabUsers: "Users Directory",
     tabRoles: "Roles & Permissions",
+    searchLabel: "Search users",
     search: "Search name or email...",
     roleAll: "All roles",
     learner: "Learner",
@@ -49,12 +67,28 @@ const copy = {
     view360: "Learner 360",
     editUser: "Edit User",
     reasonLbl: "Audit reason (required)",
+    reasonPlaceholder: "e.g. Account review update",
     reasonReq: "Enter an audit reason before saving.",
     saved: "User updated successfully.",
     close: "Close",
     save: "Save Changes",
     role: "Role",
     status: "Status",
+    colId: "ID",
+    colNameEmail: "Name / Email",
+    colRole: "Role",
+    colStatus: "Status",
+    colActions: "Actions",
+    profileTitle: "Learner 360 Profile",
+    profileLabel: "Learner 360 Detail",
+    fieldName: "Name",
+    fieldEmail: "Email",
+    fieldPhone: "Phone",
+    fieldCountry: "Country",
+    fieldLocale: "Locale",
+    fieldTimezone: "Timezone",
+    fieldRole: "Role",
+    fieldStatus: "Status",
   },
 } as const;
 
@@ -74,8 +108,12 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
   const [editRole, setEditRole] = useState("");
   const [editStatus, setEditStatus] = useState("");
   const [reason, setReason] = useState("");
+  const [dialogErr, setDialogErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
+  const editSessionRef = useRef(0);
+  const editTriggerRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -88,24 +126,63 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
       if (search.trim()) q.search = search.trim();
 
       cl.listAdminResource("users", Object.keys(q).length ? q : undefined)
-        .then((res) => { if (active) { setRows(res.data); setLoading(false); } })
+        .then((res) => { if (active) { setRows(res.data); setErr(null); setLoading(false); } })
         .catch((e) => { if (active) { setRows([]); setErr(portalErrorMessage(locale, e)); setLoading(false); } });
     } else {
       cl.getAdminRoles()
-        .then((res) => { if (active) { setRoles(res.data); setLoading(false); } })
+        .then((res) => { if (active) { setRoles(res.data); setErr(null); setLoading(false); } })
         .catch((e) => { if (active) { setRoles([]); setErr(portalErrorMessage(locale, e)); setLoading(false); } });
     }
 
     return () => { active = false; };
   }, [locale, subTab, roleFilter, statusFilter, search, tick]);
 
+  useEffect(() => {
+    if (!editingUser) return;
+    dialogRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) {
+        closeEditor();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editingUser, busy]);
+
+  function switchTab(next: "users" | "roles") {
+    if (next === subTab) return;
+    setErr(null);
+    setLoading(true);
+    setSubTab(next);
+  }
+
+  function openEditor(user: AdminRecord, role: string, status: string) {
+    editSessionRef.current += 1;
+    editTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setEditingUser(user);
+    setEditRole(role);
+    setEditStatus(status);
+    setReason("");
+    setDialogErr(null);
+  }
+
+  function closeEditor() {
+    editSessionRef.current += 1;
+    setEditingUser(null);
+    setReason("");
+    setDialogErr(null);
+    editTriggerRef.current?.focus();
+    editTriggerRef.current = null;
+  }
+
   async function handleSaveUser() {
     if (!editingUser) return;
     const id = String(editingUser.id ?? "");
     if (!id) return;
-    if (!reason.trim()) { setErr(c.reasonReq); return; }
+    if (!reason.trim()) { setDialogErr(c.reasonReq); return; }
 
-    setBusy(true); setErr(null); setOk(null);
+    const sessionAtStart = editSessionRef.current;
+    setBusy(true); setDialogErr(null); setErr(null); setOk(null);
     try {
       const cl = createMvpClient({ locale });
       const body: Record<string, unknown> = {};
@@ -113,24 +190,52 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
       if (editStatus) body.status = editStatus;
       await cl.updateAdminUser(id, body, reason);
       setOk(c.saved);
-      setEditingUser(null);
-      setReason("");
+      if (editSessionRef.current === sessionAtStart) {
+        closeEditor();
+      }
       setLoading(true);
       setTick((k) => k + 1);
     } catch (e) {
-      setErr(portalErrorMessage(locale, e));
+      const msg = portalErrorMessage(locale, e);
+      if (editSessionRef.current === sessionAtStart) {
+        setDialogErr(msg);
+      } else {
+        setErr(msg);
+      }
     } finally {
       setBusy(false);
     }
   }
 
+  const dialogTitleId = "edit-user-dialog-title";
+
   return <div className="u-portal-stack">
     <header className="u-portal-header">
       <h1 className="u-h1">{c.title}</h1>
       <p className="u-bs u-muted">{c.sub}</p>
-      <div className="u-portal-actions" role="tablist">
-        <Button variant={subTab === "users" ? "primary" : "secondary"} onClick={() => { setLoading(true); setSubTab("users"); }}>{c.tabUsers}</Button>
-        <Button variant={subTab === "roles" ? "primary" : "secondary"} onClick={() => { setLoading(true); setSubTab("roles"); }}>{c.tabRoles}</Button>
+      <div className="u-portal-actions" role="tablist" aria-label={c.title}>
+        <button
+          id="tab-users"
+          type="button"
+          role="tab"
+          aria-selected={subTab === "users"}
+          aria-controls="panel-users"
+          className={subTab === "users" ? "u-btn p" : "u-btn s"}
+          onClick={() => switchTab("users")}
+        >
+          {c.tabUsers}
+        </button>
+        <button
+          id="tab-roles"
+          type="button"
+          role="tab"
+          aria-selected={subTab === "roles"}
+          aria-controls="panel-roles"
+          className={subTab === "roles" ? "u-btn p" : "u-btn s"}
+          onClick={() => switchTab("roles")}
+        >
+          {c.tabRoles}
+        </button>
       </div>
     </header>
 
@@ -138,7 +243,7 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
     {ok && <Alert tone="ok" title={ok} icon="✓" />}
 
     {subTab === "users" && (
-      <>
+      <div id="panel-users" role="tabpanel" aria-labelledby="tab-users">
         <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "flex-end", marginBottom: "1rem" }}>
           <div style={{ flex: 1, minWidth: 200 }}>
             <SelectField label={c.role} value={roleFilter} onChange={(e) => { setLoading(true); setRoleFilter(e.target.value); }}>
@@ -156,7 +261,7 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
             </SelectField>
           </div>
           <div style={{ flex: 2, minWidth: 250 }}>
-            <TextField label="" placeholder={c.search} value={search} onChange={(e) => { setSearch(e.target.value); setLoading(true); }} />
+            <TextField label={c.searchLabel} placeholder={c.search} value={search} onChange={(e) => { setSearch(e.target.value); setLoading(true); }} />
           </div>
         </div>
 
@@ -165,11 +270,11 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
             <table className="u-admin-table">
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Name / Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th>{c.colId}</th>
+                  <th>{c.colNameEmail}</th>
+                  <th>{c.colRole}</th>
+                  <th>{c.colStatus}</th>
+                  <th>{c.colActions}</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,7 +292,7 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
                     <td>
                       <div style={{ display: "flex", gap: "0.5rem" }}>
                         <Button variant="secondary" onClick={() => setSelectedUser(user)}>{c.view360}</Button>
-                        <Button variant="primary" onClick={() => { setEditingUser(user); setEditRole(role); setEditStatus(status); }}>{c.editUser}</Button>
+                        <Button variant="primary" disabled={busy} onClick={() => openEditor(user, role, status)}>{c.editUser}</Button>
                       </div>
                     </td>
                   </tr>;
@@ -196,50 +301,64 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
             </table>
           )}
         </Card>
-      </>
+      </div>
     )}
 
     {subTab === "roles" && (
-      <Card className="u-portal-card-wrap">
-        {loading ? <p className="u-bs u-muted">{c.loading}</p> : !roles.length ? <p className="u-bs u-muted">{c.empty}</p> : (
-          <ul className="u-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {roles.map((r, i) => (
-              <li key={String(r.id ?? i)} className="u-li" style={{ padding: "1rem 0", borderBottom: "1px solid var(--border-color, #334155)" }}>
-                <strong><bdi>{String(r.name ?? r.role ?? `#${i}`)}</bdi></strong>
-                <p className="u-cap u-muted"><bdi>{String(r.description ?? JSON.stringify(r))}</bdi></p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <div id="panel-roles" role="tabpanel" aria-labelledby="tab-roles">
+        <Card className="u-portal-card-wrap">
+          {loading ? <p className="u-bs u-muted">{c.loading}</p> : !roles.length ? <p className="u-bs u-muted">{c.empty}</p> : (
+            <ul className="u-list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {roles.map((r, i) => (
+                <li key={String(r.id ?? i)} className="u-li" style={{ padding: "1rem 0", borderBottom: "1px solid var(--line)" }}>
+                  <strong><bdi>{String(r.name ?? r.role ?? `#${i}`)}</bdi></strong>
+                  <p className="u-cap u-muted"><bdi>{String(r.description ?? JSON.stringify(r))}</bdi></p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     )}
 
     {/* Learner 360 Slide-over */}
     {selectedUser && (
-      <aside className="u-slide-over" aria-label="Learner 360 Detail">
+      <aside className="u-slide-over" aria-label={c.profileLabel}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-          <h2 className="u-h2">Learner 360 Profile</h2>
+          <h2 className="u-h2">{c.profileTitle}</h2>
           <Button variant="secondary" onClick={() => setSelectedUser(null)}>{c.close}</Button>
         </div>
         <div className="u-portal-stack">
-          <p><strong>Name:</strong> {String(selectedUser.name ?? selectedUser.display_name ?? "-")}</p>
-          <p><strong>Email:</strong> {String(selectedUser.email ?? "-")}</p>
-          <p><strong>Phone:</strong> {String(selectedUser.phone ?? "-")}</p>
-          <p><strong>Country:</strong> {String(selectedUser.country ?? "-")}</p>
-          <p><strong>Locale:</strong> {String(selectedUser.locale ?? "-")}</p>
-          <p><strong>Timezone:</strong> {String(selectedUser.timezone ?? "-")}</p>
-          <p><strong>Role:</strong> {String(selectedUser.role ?? "-")}</p>
-          <p><strong>Status:</strong> {String(selectedUser.status ?? "-")}</p>
+          <p><strong>{c.fieldName}:</strong> <bdi>{String(selectedUser.name ?? selectedUser.display_name ?? "-")}</bdi></p>
+          <p><strong>{c.fieldEmail}:</strong> <bdi>{String(selectedUser.email ?? "-")}</bdi></p>
+          <p><strong>{c.fieldPhone}:</strong> <bdi>{String(selectedUser.phone ?? "-")}</bdi></p>
+          <p><strong>{c.fieldCountry}:</strong> <bdi>{String(selectedUser.country ?? "-")}</bdi></p>
+          <p><strong>{c.fieldLocale}:</strong> <bdi>{String(selectedUser.locale ?? "-")}</bdi></p>
+          <p><strong>{c.fieldTimezone}:</strong> <bdi>{String(selectedUser.timezone ?? "-")}</bdi></p>
+          <p><strong>{c.fieldRole}:</strong> <bdi>{String(selectedUser.role ?? "-")}</bdi></p>
+          <p><strong>{c.fieldStatus}:</strong> <bdi>{String(selectedUser.status ?? "-")}</bdi></p>
         </div>
       </aside>
     )}
 
     {/* Edit User Modal */}
     {editingUser && (
-      <div className="u-modal-backdrop" style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.7)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}>
-        <Card style={{ width: "100%", maxWidth: 500, backgroundColor: "var(--bg-card, #1e293b)" }}>
-          <h2 className="u-h2" style={{ marginBottom: "1rem" }}>{c.editUser}: #{String(editingUser.id)}</h2>
+      <div
+        className="u-modal-backdrop"
+        style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.6)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
+      >
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={dialogTitleId}
+          tabIndex={-1}
+          className="u-card"
+          style={{ width: "100%", maxWidth: 500, backgroundColor: "var(--bg-raised)", color: "var(--tx)", border: "1px solid var(--line)" }}
+        >
+          <h2 id={dialogTitleId} className="u-h2" style={{ marginBottom: "1rem" }}>{c.editUser}: #{String(editingUser.id)}</h2>
           <div className="u-portal-stack" style={{ gap: "1rem" }}>
+            {dialogErr && <Alert tone="err" title={dialogErr} icon="!" />}
             <SelectField label={c.role} value={editRole} onChange={(e) => setEditRole(e.target.value)}>
               <option value="learner">{c.learner}</option>
               <option value="teacher">{c.teacher}</option>
@@ -249,13 +368,13 @@ export function AdminUsersManager({ locale }: { locale: Locale }) {
               <option value="active">{c.active}</option>
               <option value="suspended">{c.suspended}</option>
             </SelectField>
-            <TextField label={c.reasonLbl} placeholder="e.g. Account review update" value={reason} onChange={(e) => setReason(e.target.value)} />
+            <TextField label={c.reasonLbl} placeholder={c.reasonPlaceholder} value={reason} onChange={(e) => setReason(e.target.value)} />
             <div className="u-portal-actions" style={{ justifyContent: "flex-end", marginTop: "1rem" }}>
-              <Button variant="secondary" onClick={() => setEditingUser(null)}>{c.close}</Button>
+              <Button variant="secondary" disabled={busy} onClick={closeEditor}>{c.close}</Button>
               <Button variant="primary" busy={busy} onClick={() => void handleSaveUser()}>{c.save}</Button>
             </div>
           </div>
-        </Card>
+        </div>
       </div>
     )}
   </div>;
