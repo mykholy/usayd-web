@@ -49,34 +49,36 @@ export function TeacherLessonReport({ lessonId, locale }: { lessonId: string; lo
 
   useEffect(() => {
     let active = true;
-    void Promise.allSettled([
-      createMvpClient({ locale }).getLessonReport(lessonId),
-      getLessonDetail(lessonId, locale),
-    ]).then(([reportResult, detailResult]) => {
-      if (!active) return;
-
-      let hasFatalError = false;
-      if (reportResult.status === "fulfilled") {
-        setReport(reportResult.value);
-      } else {
-        const err = reportResult.reason;
-        if (classifyPortalError(err) === "notFound") {
-          setReport(null);
-        } else {
-          hasFatalError = true;
-          setLoadErr({ kind: classifyPortalError(err), message: portalErrorMessage(locale, err) });
+    void createMvpClient({ locale }).getLessonReport(lessonId).then(
+      (r) => {
+        if (active) {
+          setReport(r);
+          setLoading(false);
         }
-      }
+      },
+      (e) => {
+        if (!active) return;
+        if (classifyPortalError(e) === "notFound") {
+          setReport(null);
+          setLoading(false);
+          return;
+        }
+        setLoadErr({ kind: classifyPortalError(e), message: portalErrorMessage(locale, e) });
+        setLoading(false);
+      },
+    );
+    return () => { active = false; };
+  }, [lessonId, locale, tick]);
 
-      if (detailResult.status === "fulfilled") {
-        setLessonDetail(detailResult.value);
-      } else if (!hasFatalError) {
-        setLessonDetail(null);
-      }
-
-      setLoading(false);
-    });
-
+  useEffect(() => {
+    let active = true;
+    void getLessonDetail(lessonId, locale)
+      .then((detail) => {
+        if (active) setLessonDetail(detail);
+      })
+      .catch(() => {
+        if (active) setLessonDetail(null);
+      });
     return () => { active = false; };
   }, [lessonId, locale, tick]);
 
