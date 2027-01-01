@@ -46,19 +46,19 @@ export function HowItWorksPage({ locale }: HowItWorksPageProps) {
       <div className="public-grid" style={{ marginTop: "40px" }}>
         <div className="public-card">
           <div>
-            <h3>{c.step1Title}</h3>
+            <h2>{c.step1Title}</h2>
             <p>{c.step1Desc}</p>
           </div>
         </div>
         <div className="public-card">
           <div>
-            <h3>{c.step2Title}</h3>
+            <h2>{c.step2Title}</h2>
             <p>{c.step2Desc}</p>
           </div>
         </div>
         <div className="public-card">
           <div>
-            <h3>{c.step3Title}</h3>
+            <h2>{c.step3Title}</h2>
             <p>{c.step3Desc}</p>
           </div>
         </div>

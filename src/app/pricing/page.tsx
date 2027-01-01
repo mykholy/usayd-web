@@ -15,7 +15,7 @@ export async function generateMetadata() {
 
 export default async function Page() {
   const { locale, theme } = await readDisplayPreferences();
-  const client = createMvpClient({ locale });
+  const client = createMvpClient({ locale, baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000" });
 
   let markets: Market[] = [];
   let plans: PricingPlan[] = [];
