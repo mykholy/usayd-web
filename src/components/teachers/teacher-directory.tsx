@@ -188,7 +188,7 @@ export function TeacherDirectory({ initialTeachers, locale }: TeacherDirectoryPr
                 <div key={teacher.id} className="u-card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                   <div className="u-col" style={{ gap: "12px" }}>
                     <div className="u-between">
-                      <h3 className="u-h3">{name}</h3>
+                      <h2 className="u-h3">{name}</h2>
                       {teacher.is_verified && (
                         <span className="u-chip ok" role="status" aria-label={c.verified}>
                           {c.verified}
