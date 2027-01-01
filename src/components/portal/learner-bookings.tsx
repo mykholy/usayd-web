@@ -13,7 +13,19 @@ const copy = {
   en: { sub: "Choose an available slot and confirm.", confirm: "Confirm booking", refresh: "Refresh slots", pick: "Select a slot first.", ok: "Booking confirmed successfully.", list: "My current bookings", empty: "No bookings recorded yet.", open: "Lesson details", loading: "Loading bookings..." },
 } as const;
 
-export function LearnerBookings({ locale, learnerZone }: { locale: Locale; learnerZone?: string }) {
+export function LearnerBookings({
+  locale,
+  learnerZone,
+  initialTeacherId,
+  initialSlotId,
+  initialSlotStart,
+}: {
+  locale: Locale;
+  learnerZone?: string;
+  initialTeacherId?: string;
+  initialSlotId?: string;
+  initialSlotStart?: string;
+}) {
   const c = copy[locale];
   const [slotState, setSlotState] = useState<BookingTimeState>({ kind: "loading" }), [rawSlots, setRawSlots] = useState<AvailableSlot[]>([]);
   const [bookings, setBookings] = useState<Booking[] | null>(null), [bErr, setBErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
@@ -29,12 +41,24 @@ export function LearnerBookings({ locale, learnerZone }: { locale: Locale; learn
       setUserTz(tz);
       if (sr.status === "fulfilled") {
         const slots = sr.value.data.flatMap((s) => { const a = normalizeUtcIso(s.starts_at), b = normalizeUtcIso(s.ends_at); return a && b ? [{ id: s.id, startsAtUtc: a, endsAtUtc: b }] : []; });
-        setRawSlots(sr.value.data); setSlotState(slots.length ? { kind: "ready", zones: { learnerZone: tz, teacherZone: "UTC" }, slots } : { kind: "empty" });
+        const matched = initialSlotId
+          ? sr.value.data.find((s) => {
+              if (String(s.id) !== String(initialSlotId)) return false;
+              if (initialTeacherId && String(s.teacher_id ?? "") !== String(initialTeacherId)) return false;
+              if (initialSlotStart) {
+                const want = normalizeUtcIso(initialSlotStart), got = normalizeUtcIso(s.starts_at);
+                if (want && got && want !== got) return false;
+              }
+              return true;
+            })
+          : undefined;
+        setRawSlots(sr.value.data);
+        setSlotState(slots.length ? { kind: "ready", zones: { learnerZone: tz, teacherZone: "UTC" }, slots, ...(matched ? { initialSelection: String(matched.id) } : {}) } : { kind: "empty" });
       } else { const k = classifyPortalError(sr.reason); setRawSlots([]); setSlotState({ kind: k === "conflict" ? "conflict" : toPanelKind(k) }); setFb({ tone: "err", message: portalErrorMessage(locale, sr.reason) }); }
       if (br.status === "fulfilled") setBookings(br.value.data); else { setBookings([]); setBErr(portalErrorMessage(locale, br.reason)); }
     });
     return () => { active = false; };
-  }, [locale, learnerZone, tick]);
+  }, [locale, learnerZone, initialTeacherId, initialSlotId, initialSlotStart, tick]);
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const slotId = String(new FormData(e.currentTarget).get("slotId") ?? "").trim();
     if (!slotId) { setFb({ tone: "warn", message: c.pick }); return; }
