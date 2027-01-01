@@ -48,7 +48,7 @@ test("reset password flow with token expiry (410) and success", async ({ page, c
   await page.goto("/reset-password?token=expired123");
   await page.getByLabel(/Email address/i).fill("user@example.invalid");
   await page.getByLabel(/Verification Token/i).fill("expired123");
-  await page.getByLabel(/^New Password$/i).fill("NewSecurePass123!");
+  await page.getByRole("textbox", { name: "New Password", exact: true }).fill("NewSecurePass123!");
   await page.getByLabel(/Confirm New Password/i).fill("NewSecurePass123!");
   await page.getByRole("button", { name: "Reset Password" }).click();
   await expect(page.getByText(/Password reset token has expired/i)).toBeVisible();
