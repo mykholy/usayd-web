@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition, useCallback } from "react";
+import { useState, useEffect, useTransition, useCallback, useRef } from "react";
 import Link from "next/link";
 import { createTeachersClient, type Teacher } from "@/lib/api/teachers-client";
 
@@ -57,11 +57,13 @@ export function TeacherDirectory({ initialTeachers, locale }: TeacherDirectoryPr
   const [language, setLanguage] = useState("");
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(initialTeachers.length === 0);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const reqGen = useRef(0);
 
   const fetchTeachers = useCallback(async (qVal: string, langVal: string, pageVal: number) => {
+    const gen = ++reqGen.current;
     setLoading(true);
     setError(null);
     try {
@@ -72,6 +74,7 @@ export function TeacherDirectory({ initialTeachers, locale }: TeacherDirectoryPr
         page: pageVal,
         per_page: 12,
       });
+      if (gen !== reqGen.current) return;
       setTeachers(res.data);
       if (res.meta && typeof res.meta.last_page === "number") {
         setLastPage(res.meta.last_page);
@@ -79,16 +82,19 @@ export function TeacherDirectory({ initialTeachers, locale }: TeacherDirectoryPr
         setLastPage(Math.max(1, Math.ceil(res.meta.total / 12)));
       }
     } catch {
+      if (gen !== reqGen.current) return;
       setError(c.error);
     } finally {
-      setLoading(false);
+      if (gen === reqGen.current) {
+        setLoading(false);
+      }
     }
   }, [locale, c.error]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       startTransition(() => {
-        fetchTeachers(search, language, page);
+        void fetchTeachers(search, language, page);
       });
     }, 300);
     return () => clearTimeout(timer);

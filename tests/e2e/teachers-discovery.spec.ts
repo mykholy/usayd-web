@@ -107,8 +107,10 @@ test.describe("Teachers Discovery & Availability E2E", () => {
     await expect(page.getByText("Sheikh Ahmed Al-Menshawi")).toBeVisible();
     await expect(page.getByText("Dr. Fatima Al-Zahra")).toBeVisible();
 
-    // Test search filter
+    // Test search filter — wait for filtered response before asserting
+    const searchResp = page.waitForResponse((r) => r.url().includes("/api/v1/teachers") && r.url().includes("q=Menshawi"));
     await page.getByPlaceholder("Search by name...").fill("Menshawi");
+    await searchResp;
     await expect(page.getByText("Sheikh Ahmed Al-Menshawi")).toBeVisible();
     await expect(page.getByText("Dr. Fatima Al-Zahra")).not.toBeVisible();
   });
@@ -122,11 +124,14 @@ test.describe("Teachers Discovery & Availability E2E", () => {
 
   test("accessibility scan passes on teachers directory and detail", async ({ page }) => {
     await page.goto("/teachers");
+    await expect(page.getByText("Sheikh Ahmed Al-Menshawi")).toBeVisible();
     await page.addScriptTag({ content: axe.source });
     const result = await page.evaluate(async () => await (window as unknown as { axe: { run: () => Promise<{ violations: { id: string }[] }> } }).axe.run());
     expect(result.violations).toEqual([]);
 
     await page.goto("/teachers/1");
+    await expect(page.getByRole("heading", { name: "Sheikh Ahmed Al-Menshawi" })).toBeVisible();
+    await expect(page.getByText("Sign in required to view availability")).toBeVisible();
     await page.addScriptTag({ content: axe.source });
     const detailResult = await page.evaluate(async () => await (window as unknown as { axe: { run: () => Promise<{ violations: { id: string }[] }> } }).axe.run());
     expect(detailResult.violations).toEqual([]);

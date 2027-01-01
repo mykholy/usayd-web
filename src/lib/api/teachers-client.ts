@@ -142,11 +142,39 @@ export function createTeachersClient(opts: { locale: string; baseUrl?: string; f
     return u.size ? `?${u}` : "";
   };
 
+function parseTeacher(v: unknown): Teacher | null {
+  if (!rec(v)) return null;
+  if (typeof v.id !== "number" || !str(v.display_name_ar) || !str(v.display_name_en)) return null;
+  const languages = Array.isArray(v.languages) && v.languages.every(str) ? v.languages : null;
+  if (!languages) return null;
+  return {
+    id: v.id,
+    display_name_ar: v.display_name_ar,
+    display_name_en: v.display_name_en,
+    bio_ar: str(v.bio_ar) ? v.bio_ar : null,
+    bio_en: str(v.bio_en) ? v.bio_en : null,
+    languages,
+    is_verified: Boolean(v.is_verified),
+  };
+}
+
+function parseTimezone(v: unknown): TimezoneInfo | null {
+  if (!rec(v) || !str(v.id) || !v.id || !str(v.city_label_en) || !str(v.utc_offset_now)) return null;
+  return {
+    id: v.id,
+    city_label_en: v.city_label_en,
+    ...(str(v.city_label_ar) ? { city_label_ar: v.city_label_ar } : {}),
+    utc_offset_now: v.utc_offset_now,
+  };
+}
+
   return {
     async listTeachers(q?: ListTeachersQuery): Promise<{ data: Teacher[]; meta?: Record<string, unknown> }> {
       return req("GET", `/api/v1/teachers${qs(q)}`, (p) => {
         if (!rec(p) || !Array.isArray(p.data)) return null;
-        return p as { data: Teacher[]; meta?: Record<string, unknown> };
+        const data = p.data.map(parseTeacher);
+        if (!data.every((t): t is Teacher => t !== null)) return null;
+        return { data, ...(rec(p.meta) ? { meta: p.meta } : {}) };
       });
     },
     async listTeacherAvailability(teacherId: string, q?: AvailabilityQuery, token?: string): Promise<{ data: AvailableSlot[] }> {
@@ -160,7 +188,9 @@ export function createTeachersClient(opts: { locale: string; baseUrl?: string; f
     async listTimezones(q?: { search?: string; country?: string }): Promise<TimezoneInfo[]> {
       return req("GET", `/api/v1/public/timezones${qs(q)}`, (p) => {
         if (!rec(p) || !Array.isArray(p.data)) return null;
-        return p.data as TimezoneInfo[];
+        const data = p.data.map(parseTimezone);
+        if (!data.every((tz): tz is TimezoneInfo => tz !== null)) return null;
+        return data;
       });
     },
   };

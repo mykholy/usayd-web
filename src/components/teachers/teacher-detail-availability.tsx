@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition, useCallback } from "react";
+import { useState, useEffect, useTransition, useCallback, useRef } from "react";
 import Link from "next/link";
 import { createTeachersClient, type AvailableSlot, type Teacher, type TimezoneInfo, TeachersApiError } from "@/lib/api/teachers-client";
 
@@ -59,55 +59,63 @@ export function TeacherDetailAvailability({ teacherId, initialTeacher, locale }:
   const [error, setError] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const availReqGen = useRef(0);
+  const timezonesLoaded = useRef(false);
+  const teacherLoaded = useRef(Boolean(initialTeacher));
+
+  useEffect(() => {
+    let active = true;
+    const client = createTeachersClient({ locale });
+    if (!teacherLoaded.current) {
+      void client.listTeachers().then((tList) => {
+        if (!active) return;
+        teacherLoaded.current = true;
+        const found = tList.data.find((item) => String(item.id) === String(teacherId));
+        if (found) setTeacher(found);
+      }).catch(() => {
+        if (active) teacherLoaded.current = true;
+      });
+    }
+    if (!timezonesLoaded.current) {
+      void client.listTimezones().then((tzList) => {
+        if (!active) return;
+        timezonesLoaded.current = true;
+        setTimezones(tzList);
+      }).catch(() => {
+        if (active) timezonesLoaded.current = true;
+      });
+    }
+    return () => { active = false; };
+  }, [teacherId, locale]);
 
   const loadData = useCallback(async (tz: string) => {
+    const gen = ++availReqGen.current;
     setLoading(true);
     setError(null);
     setAuthRequired(false);
     try {
       const client = createTeachersClient({ locale });
-      
-      let fetchedTeacher = teacher;
-      let fetchedTimezones = timezones;
-      if (!fetchedTeacher || fetchedTimezones.length === 0) {
-        const [tList, tzList] = await Promise.all([
-          !fetchedTeacher ? client.listTeachers() : Promise.resolve({ data: [fetchedTeacher] }),
-          fetchedTimezones.length === 0 ? client.listTimezones() : Promise.resolve(fetchedTimezones),
-        ]);
-        if (!fetchedTeacher && tList.data) {
-          const found = tList.data.find((item) => String(item.id) === String(teacherId));
-          if (found) {
-            fetchedTeacher = found;
-            setTeacher(found);
-          }
-        }
-        if (fetchedTimezones.length === 0 && tzList) {
-          setTimezones(tzList);
-          fetchedTimezones = tzList;
-        }
+      const sRes = await client.listTeacherAvailability(teacherId, { ...(tz ? { timezone: tz } : {}) });
+      if (gen !== availReqGen.current) return;
+      setSlots(sRes.data);
+    } catch (err) {
+      if (gen !== availReqGen.current) return;
+      if (err instanceof TeachersApiError && err.status === 401) {
+        setAuthRequired(true);
+        setSlots([]);
+      } else {
+        setError(c.error);
       }
-
-      try {
-        const sRes = await client.listTeacherAvailability(teacherId, { ...(tz ? { timezone: tz } : {}) });
-        setSlots(sRes.data);
-      } catch (err) {
-        if (err instanceof TeachersApiError && err.status === 401) {
-          setAuthRequired(true);
-          setSlots([]);
-        } else {
-          throw err;
-        }
-      }
-    } catch {
-      setError(c.error);
     } finally {
-      setLoading(false);
+      if (gen === availReqGen.current) {
+        setLoading(false);
+      }
     }
-  }, [teacher, timezones, teacherId, locale, c.error]);
+  }, [teacherId, locale, c.error]);
 
   useEffect(() => {
     startTransition(() => {
-      loadData(selectedTz);
+      void loadData(selectedTz);
     });
   }, [selectedTz, loadData]);
 
@@ -243,7 +251,7 @@ export function TeacherDetailAvailability({ teacherId, initialTeacher, locale }:
                   {dateSlots.map((slot) => {
                     const start = new Date(slot.starts_at);
                     const end = new Date(slot.ends_at);
-                    const timeStr = `${start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: selectedTz })} - ${end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: selectedTz })}`;
+                    const timeStr = `${start.toLocaleTimeString(locale === "ar" ? "ar-EG" : "en-US", { hour: "2-digit", minute: "2-digit", timeZone: selectedTz })} - ${end.toLocaleTimeString(locale === "ar" ? "ar-EG" : "en-US", { hour: "2-digit", minute: "2-digit", timeZone: selectedTz })}`;
                     return (
                       <div key={slot.id} className="u-card" style={{ background: "var(--bg-page)", gap: "12px", padding: "18px" }}>
                         <div className="u-col" style={{ gap: "4px" }}>
