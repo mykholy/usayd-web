@@ -23,7 +23,7 @@ test.describe("Learner OpenAPI 0.22.0 Parity (USYD-531)", () => {
     const res = await page.evaluate(async () => (window as unknown as { axe: typeof axe }).axe.run());
     expect(res.violations).toEqual([]);
     await page.getByRole("button", { name: "Mark as read" }).click();
-    await expect(page.getByText("Read")).toBeVisible();
+    await expect(page.getByText("Read", { exact: true })).toBeVisible();
   });
 
   test("learning plan page loads via GET /api/v1/learning-plans", async ({ page, context, baseURL }) => {
