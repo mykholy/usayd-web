@@ -30,6 +30,7 @@ for (const locale of ["ar", "en"] as const) {
     await page.route("**/api/v1/me/notifications", (r) => r.fulfill(ok({ data: [], meta: { total: 0, unread_count: 0 } })));
     await page.route("**/api/v1/me/preferences", (r) => r.fulfill(ok({ data: { locale, country_code: "EG", timezone_id: "Africa/Cairo" } })));
     await page.route("**/api/v1/booking/available-slots*", (r) => r.fulfill(ok({ data: [slot] })));
+    await page.route("**/api/v1/lessons/bk-1", (r) => r.fulfill(ok({ data: { id: bk.id, booking_id: bk.id, teacher_id: bk.teacher_id, learner_id: bk.learner_id, status: bk.status, starts_at: bk.starts_at, ends_at: bk.ends_at, meeting_url: bk.meeting_url, can_join: true, window_status: "open", recording_enabled: false, provider_status: "ready", attendance_state: "pending", attendance: null, report: null } })));
     await page.route("**/api/v1/lessons/bk-1/report", (r) => r.fulfill(prob(404)));
     await page.route("**/api/v1/lessons/bk-1/join", (r) => r.fulfill(ok({ data: { booking_id: "bk-1", can_join: true, window_status: "open", starts_at: bk.starts_at, ends_at: bk.ends_at, meeting_url: "https://meet.example.invalid/room" } })));
     await page.route("**/api/v1/me/checkout-quotes", async (r) => (qKey = await r.request().headerValue("idempotency-key"), r.fulfill(ok({ data: quote }, 201))));

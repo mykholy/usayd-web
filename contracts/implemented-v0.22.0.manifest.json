@@ -1,0 +1,11 @@
+{
+  "producer": "mykholy/usayd-api",
+  "commit": "592b3d08629a39300c6af8d3fef28279cb34a556",
+  "blob": "46c82aa6e895f51e42b9d96395f203dec3d102aa",
+  "version": "0.22.0",
+  "sha256": "085b7d752d0f7ebf05ea7bf07265abadd6cd2c82a2a344a4b7c431078587b8a7",
+  "operation_count": 90,
+  "previous_pinned_version": "0.18.0",
+  "classification": "verified producer main SHA256 pin; full OpenAPI 0.22.0 artifact stored in usayd-api docs/api/implemented.openapi.json (not a signed release or production approval)",
+  "notes": "adds lesson detail and learning plans list (0.19.0), non-enumerating password recovery forgot/reset (0.20.0), admin KPIs alias (0.21.0), and Educational Chat REST MVP endpoints (0.22.0) on top of 0.18.0."
+}

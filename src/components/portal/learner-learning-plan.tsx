@@ -53,14 +53,17 @@ export function LearnerLearningPlan({ locale }: { locale: Locale }) {
   useEffect(() => {
     let active = true;
     const cl = createStudentExtrasClient({ locale });
-    // Default to plan ID 1 or fallback gracefully if 404
-    void cl.getLearningPlan(1).then((res) => {
+    void cl.listLearningPlans().then((list) => {
       if (!active) return;
-      if (res) {
-        setPlan(res);
-        setGoals(res.goals ?? "");
-        setNotes(res.notes ?? "");
+      const activePlan = list.find((p) => p.status === "active") ?? list[0] ?? null;
+      if (activePlan) {
+        setPlan(activePlan);
+        setGoals(activePlan.goals ?? "");
+        setNotes(activePlan.notes ?? "");
+      } else {
+        setPlan(null);
       }
+      setErr(null);
       setLoading(false);
     }).catch((e) => {
       if (!active) return;

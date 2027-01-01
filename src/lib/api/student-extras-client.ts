@@ -139,7 +139,9 @@ export function createStudentExtrasClient(opts: MvpClientOptions) {
     getPaymentDetail: (paymentId: string) => req("GET", `/api/v1/payments/${paymentId}`, (v) => (v && typeof v === "object" ? (v as PaymentTransaction) : null)),
     getPaymentReceipt: (paymentId: string) => req("GET", `/api/v1/payments/${paymentId}/receipt`, (v) => (v && typeof v === "object" ? (v as PaymentReceipt) : null)),
     getCreditHistory: (subscriptionId: string | number) => req("GET", `/api/v1/subscriptions/${subscriptionId}/credit-history`, (v) => (v && typeof v === "object" ? (v as CreditHistoryResponse) : null)),
+    listLearningPlans: () => req("GET", "/api/v1/learning-plans", (v) => (Array.isArray(v) ? (v as LearningPlan[]) : null)),
     getLearningPlan: (planId: string | number) => req("GET", `/api/v1/learning-plans/${planId}`, (v) => (v && typeof v === "object" ? (v as LearningPlan) : null)),
+    getLessonDetail: (lessonId: string | number) => req("GET", `/api/v1/lessons/${encodeURIComponent(String(lessonId))}`, (v) => (v && typeof v === "object" ? (v as { id: number; booking_id: number; teacher_id: number; learner_id: number; status: string; starts_at: string; ends_at: string; meeting_url: string | null; can_join: boolean; window_status: string; recording_enabled: boolean; provider_status: string; attendance_state: string; attendance: { status: "present" | "absent" | "late" | "excused"; marked_at: string | null } | null; report: { id: number; status: string; revision: number; published_at: string | null } | null }) : null)),
     updateLearningPlan: (planId: string | number, body: { title?: string; status?: string; curriculum_level?: string; goals?: string; notes?: string; expected_revision?: number }, key: string) => {
       return req("PUT", `/api/v1/learning-plans/${planId}`, (v) => (v && typeof v === "object" ? (v as LearningPlan) : null), { body, key, fields: ["title", "status", "curriculum_level", "goals", "notes", "expected_revision"] });
     },
