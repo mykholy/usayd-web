@@ -19,7 +19,7 @@ const copy = {
     present: "حاضر", absent: "غائب", late: "متأخر", excused: "بعذر",
     requiredErr: "أكمل حالة الحضور وملاحظة المتعلم والواجب قبل الإرسال.", loading: "جارٍ تحميل التقرير...",
     conflict: "تم تعديل التقرير من جلسة أخرى. أعد التحميل قبل الحفظ.",
-    briefing: "ملخص وتفاصيل الحصة", learner: "المتعلم", window: "نافذة الحصة",
+    briefing: "ملخص وتفاصيل الحصة", learner: "المتعلم", window: "نافذة الحصة", status: "الحالة",
   },
   en: {
     back: "Back to teacher schedule", title: "Lesson report editor", sub: "Save a draft or publish after review.",
@@ -31,7 +31,7 @@ const copy = {
     present: "Present", absent: "Absent", late: "Late", excused: "Excused",
     requiredErr: "Complete attendance, learner note, and homework before submitting.", loading: "Loading report...",
     conflict: "This report was updated elsewhere. Reload before saving.",
-    briefing: "Lesson briefing & details", learner: "Learner", window: "Window",
+    briefing: "Lesson briefing & details", learner: "Learner", window: "Window", status: "Status",
   },
 } as const;
 
@@ -45,28 +45,38 @@ export function TeacherLessonReport({ lessonId, locale }: { lessonId: string; lo
   const [loadErr, setLoadErr] = useState<{ kind: ReturnType<typeof classifyPortalError>; message: string } | null>(null);
   const [fb, setFb] = useState<{ tone: "ok" | "warn" | "err" | "lock"; message: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<string, string>>>({});
-  const reload = useCallback(() => { setLoading(true); setLoadErr(null); setConfirming(false); setTick((k) => k + 1); }, []);
+  const reload = useCallback(() => { setLoading(true); setLoadErr(null); setConfirming(false); setReport(null); setLessonDetail(null); setTick((k) => k + 1); }, []);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([
+    void Promise.allSettled([
       createMvpClient({ locale }).getLessonReport(lessonId),
-      getLessonDetail(lessonId, locale).catch(() => null),
-    ]).then(
-      ([r, detail]) => {
-        if (active) {
-          setReport(r);
-          setLessonDetail(detail);
-          setLoading(false);
+      getLessonDetail(lessonId, locale),
+    ]).then(([reportResult, detailResult]) => {
+      if (!active) return;
+
+      let hasFatalError = false;
+      if (reportResult.status === "fulfilled") {
+        setReport(reportResult.value);
+      } else {
+        const err = reportResult.reason;
+        if (classifyPortalError(err) === "notFound") {
+          setReport(null);
+        } else {
+          hasFatalError = true;
+          setLoadErr({ kind: classifyPortalError(err), message: portalErrorMessage(locale, err) });
         }
-      },
-      (e) => {
-        if (!active) return;
-        if (classifyPortalError(e) === "notFound") { setReport(null); setLoading(false); return; }
-        setLoadErr({ kind: classifyPortalError(e), message: portalErrorMessage(locale, e) });
-        setLoading(false);
-      },
-    );
+      }
+
+      if (detailResult.status === "fulfilled") {
+        setLessonDetail(detailResult.value);
+      } else if (!hasFatalError) {
+        setLessonDetail(null);
+      }
+
+      setLoading(false);
+    });
+
     return () => { active = false; };
   }, [lessonId, locale, tick]);
 
@@ -120,7 +130,7 @@ export function TeacherLessonReport({ lessonId, locale }: { lessonId: string; lo
           <Card className="u-portal-card-wrap">
             <h2 className="u-h2">{c.briefing}</h2>
             <p className="u-bs u-muted">
-              {c.learner}: #{lessonDetail.learner_id} · {c.window}: <bdi>{lessonDetail.window_status}</bdi> · Status: <bdi>{lessonDetail.status}</bdi>
+              {c.learner}: #{lessonDetail.learner_id} · {c.window}: <bdi>{lessonDetail.window_status}</bdi> · {c.status}: <bdi>{lessonDetail.status}</bdi>
             </p>
           </Card>
         )}
