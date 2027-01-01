@@ -4,5 +4,5 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   use: { baseURL: "http://127.0.0.1:3000" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }, { name: "mobile", use: { ...devices["Pixel 7"] } }],
-  webServer: { command: "pnpm start --hostname 127.0.0.1", url: "http://127.0.0.1:3000", reuseExistingServer: true, timeout: 180000 },
+  webServer: { command: "pnpm build && pnpm start --hostname 127.0.0.1", url: "http://127.0.0.1:3000", reuseExistingServer: false, timeout: 180000 },
 });
