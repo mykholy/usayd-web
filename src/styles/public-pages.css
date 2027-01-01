@@ -14,7 +14,7 @@
   font-size: 0.875rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--lamp, #c9933b);
+  color: var(--tx-accent, #835a10);
   margin-bottom: 8px;
   font-weight: 600;
 }
@@ -36,7 +36,7 @@
 
 .public-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 24px;
   margin-bottom: 48px;
 }
@@ -66,22 +66,25 @@
   margin-bottom: 24px;
 }
 
-.public-cta {
+.public-cta,
+.u-root a.public-cta {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 10px 20px;
-  background: var(--act, #17363b);
-  color: var(--on-act, #fcfaf7);
+  background: var(--act, #0f2529);
+  color: var(--on-act, #f7f1e3);
   border-radius: var(--r-md, 8px);
   font-weight: 600;
   text-decoration: none;
   transition: background 0.2s ease;
 }
 
-.public-cta:hover {
-  background: var(--act-h, #234d54);
+.public-cta:hover,
+.u-root a.public-cta:hover {
+  background: var(--act-h, #1b4148);
+  text-decoration: none;
 }
 
 .faq-list {

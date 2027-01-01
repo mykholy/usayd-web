@@ -78,7 +78,12 @@ export function PricingPage({ locale, markets, plans, programs }: PricingPagePro
                 <div>
                   <h3>{plan.name || plan.code}</h3>
                   <p>
-                    {plan.unit_amount_minor / Math.pow(10, plan.fraction_digits)} {plan.currency_code} / {plan.billing_period}
+                    {plan.unit_amount_minor / Math.pow(10, plan.fraction_digits)} {plan.currency_code} /{" "}
+                    {plan.billing_period === "monthly"
+                      ? (locale === "ar" ? "شهرياً" : "monthly")
+                      : plan.billing_period === "annual"
+                        ? (locale === "ar" ? "سنوياً" : "annual")
+                        : plan.billing_period}
                   </p>
                   <p style={{ fontSize: "0.85rem" }}>
                     {locale === "ar" ? `الحصص شهرياً: ${plan.lessons_per_month}` : `Lessons/month: ${plan.lessons_per_month}`}
@@ -95,7 +100,7 @@ export function PricingPage({ locale, markets, plans, programs }: PricingPagePro
         <h2 className="u-h2" id="programs-heading" style={{ marginBottom: "20px" }}>{c.programsTitle}</h2>
         {programs.length === 0 ? (
           <p className="u-b" style={{ color: "var(--tx2)" }}>
-            {locale === "ar" ? "جاري تحميل البرامج التعليمية..." : "Loading educational programs..."}
+            {locale === "ar" ? "لا توجد برامج منشورة حالياً." : "No educational programs published yet."}
           </p>
         ) : (
           <div className="public-grid">

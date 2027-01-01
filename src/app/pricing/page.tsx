@@ -15,23 +15,22 @@ export async function generateMetadata() {
 
 export default async function Page() {
   const { locale, theme } = await readDisplayPreferences();
-  const client = createMvpClient({ locale, baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000" });
+  const baseUrl = process.env.USAYD_API_UPSTREAM_ORIGIN || process.env.NEXT_PUBLIC_API_BASE_URL;
 
   let markets: Market[] = [];
   let plans: PricingPlan[] = [];
   let programs: Program[] = [];
 
-  try {
-    const [mRes, pRes, prRes] = await Promise.all([
+  if (baseUrl) {
+    const client = createMvpClient({ locale, baseUrl });
+    const [mRes, pRes, prRes] = await Promise.allSettled([
       client.listMarkets(),
       client.listPricing(),
       client.listPrograms(),
     ]);
-    markets = mRes?.data ?? [];
-    plans = pRes?.data ?? [];
-    programs = prRes?.data ?? [];
-  } catch {
-    // Graceful fallback for prelaunch environment
+    if (mRes.status === "fulfilled") markets = mRes.value?.data ?? [];
+    if (pRes.status === "fulfilled") plans = pRes.value?.data ?? [];
+    if (prRes.status === "fulfilled") programs = prRes.value?.data ?? [];
   }
 
   return (

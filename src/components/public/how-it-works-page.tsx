@@ -17,7 +17,7 @@ const copy = {
     step2Desc: "احجز جلساتك الفردية مع نخبة من المعلمين المعتمدين عبر قاعاتنا التفاعلية المخصصة.",
     step3Title: "3. المتابعة وتقارير التقدم",
     step3Desc: "احصل على تقارير تفصيلية بعد كل درس ومتابعة مستمرة لخطة الحفظ والتلاوة.",
-    cta: "ابدأ الآن",
+    cta: "انضم لقائمة الانتظار",
   },
   en: {
     eyebrow: "How It Works",
@@ -29,7 +29,7 @@ const copy = {
     step2Desc: "Book one-on-one live sessions with certified teachers through our custom interactive classrooms.",
     step3Title: "3. Progress Tracking & Reports",
     step3Desc: "Receive detailed lesson reports and continuous tracking for your memorization and recitation plan.",
-    cta: "Get Started",
+    cta: "Join the Waitlist",
   },
 } as const;
 
