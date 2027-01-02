@@ -1,16 +1,20 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { Locale, Theme } from "@/lib/preferences/display";
 import { PublicDisplaySettings } from "@/components/publication/display-settings";
+import { createBrowserSessionClient } from "@/lib/api/browser-session";
 import "@/styles/admin-dashboard.css";
 
 const copy = {
   ar: {
-    brand: "منصة وسائد - الإدارة",
+    brand: "أكاديمية أُسَيْد — الإدارة",
     skip: "تخطّ إلى المحتوى الرئيسي",
     navLabel: "التنقل الإداري",
     toolbarNote: "مركز التحكم الإداري",
+    logout: "تسجيل الخروج",
+    loggingOut: "جارٍ الخروج...",
     dash: "لوحة القيادة التنفيذية",
     users: "المستخدمون والموظفون",
     teachers: "المعلمون",
@@ -25,6 +29,8 @@ const copy = {
     skip: "Skip to main content",
     navLabel: "Admin navigation",
     toolbarNote: "Admin control center",
+    logout: "Sign out",
+    loggingOut: "Signing out...",
     dash: "Executive Dashboard",
     users: "Users & Staff",
     teachers: "Teachers",
@@ -39,6 +45,20 @@ const copy = {
 export function AdminShell({ locale, theme, children }: { locale: Locale; theme: Theme; children: React.ReactNode }) {
   const c = copy[locale];
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleLogout() {
+    setSigningOut(true);
+    try {
+      await createBrowserSessionClient({ locale }).logout();
+    } catch {
+      // Redirect even if session is already expired so operator can re-authenticate cleanly.
+    } finally {
+      setSigningOut(false);
+      router.push("/login");
+    }
+  }
 
   const links = [
     { href: "/admin", label: c.dash },
@@ -70,7 +90,12 @@ export function AdminShell({ locale, theme, children }: { locale: Locale; theme:
     <div className="u-admin-main">
       <header className="u-admin-header">
         <span className="u-cap u-muted">{c.toolbarNote}</span>
-        <PublicDisplaySettings locale={locale} theme={theme} />
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <PublicDisplaySettings locale={locale} theme={theme} />
+          <button type="button" className="u-btn s sm" disabled={signingOut} onClick={() => void handleLogout()}>
+            {signingOut ? c.loggingOut : c.logout}
+          </button>
+        </div>
       </header>
       <main id="main-content" tabIndex={-1} className="u-admin-content">
         {children}

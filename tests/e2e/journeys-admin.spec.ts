@@ -34,7 +34,7 @@ for (const locale of ["ar", "en"] as const) {
 
       let flagPayload: { enabled: boolean; reason: string } | null = null;
 
-      await page.route("**/api/v1/admin/summary", (r) => r.fulfill(ok({ total_learners: 120, active_learners: 95, total_teachers: 15, total_programs: 8, active_subscriptions: 80, total_bookings: 450 })));
+      await page.route("**/api/v1/admin/kpis*", (r) => r.fulfill(ok({ total_learners: 120, active_learners: 95, total_teachers: 15, total_programs: 8, active_subscriptions: 80, total_bookings: 450 })));
       await page.route("**/api/v1/admin/feature-flags", (r) => r.fulfill(ok({ data: [flag] })));
       await page.route("**/api/v1/admin/feature-flags/checkout_enabled", async (r) => {
         flagPayload = r.request().postDataJSON() as { enabled: boolean; reason: string };

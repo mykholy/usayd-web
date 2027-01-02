@@ -65,7 +65,7 @@ export function AdminExecutiveDashboard({ locale }: { locale: Locale }) {
   useEffect(() => {
     let active = true;
     const cl = createMvpClient({ locale });
-    cl.getAdminSummary()
+    cl.getAdminKpis()
       .then((res) => { if (active) { setSummary(unwrapSummary(res)); setErr(null); setLoading(false); } })
       .catch((e) => { if (active) { setSummary(null); setErr({ kind: classifyPortalError(e), message: portalErrorMessage(locale, e) }); setLoading(false); } });
     return () => { active = false; };
