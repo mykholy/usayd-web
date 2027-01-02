@@ -165,7 +165,7 @@ export function AdminFinanceManager({ locale }: { locale: Locale }) {
       </Card>
     </div>}
 
-    <div className="u-admin-tablebox" tabIndex={0} role="region" aria-label={c.heading}>
+    <div className="u-admin-tablebox" tabIndex={0} role="region" aria-label={`${c.heading} ${locale === "ar" ? "جدول البيانات" : "data table"}`}>
       {loading ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.loading}</p> : !rows.length ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.empty}</p> : (
         <table className="u-admin-table">
           <thead><tr><th>{c.thId}</th><th>{c.thPrimary}</th><th>{c.thMeta}</th><th>{locale === "ar" ? "الإجراءات" : "Actions"}</th></tr></thead>

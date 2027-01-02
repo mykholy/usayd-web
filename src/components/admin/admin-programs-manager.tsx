@@ -190,7 +190,7 @@ export function AdminProgramsManager({ locale }: { locale: Locale }) {
       </Card>
     </div>}
 
-    <div className="u-admin-tablebox" tabIndex={0} role="region" aria-label={c.heading}>
+    <div className="u-admin-tablebox" tabIndex={0} role="region" aria-label={`${c.heading} ${locale === "ar" ? "جدول البيانات" : "data table"}`}>
       {loading ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.loading}</p> : !rows.length ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.empty}</p> : (
         <table className="u-admin-table">
           <thead><tr><th>{c.tableTitle}</th><th>{c.tableSec}</th><th>{c.tableStatus}</th><th>{locale === "ar" ? "الإجراءات" : "Actions"}</th></tr></thead>
