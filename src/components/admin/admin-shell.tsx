@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { Locale, Theme } from "@/lib/preferences/display";
 import { PublicDisplaySettings } from "@/components/publication/display-settings";
-import { createBrowserSessionClient } from "@/lib/api/browser-session";
+import { createBrowserSessionClient, SessionError } from "@/lib/api/browser-session";
 import "@/styles/admin-dashboard.css";
 
 const copy = {
@@ -15,6 +15,7 @@ const copy = {
     toolbarNote: "مركز التحكم الإداري",
     logout: "تسجيل الخروج",
     loggingOut: "جارٍ الخروج...",
+    logoutErr: "تعذر إنهاء الجلسة. حاول مرة أخرى.",
     dash: "لوحة القيادة التنفيذية",
     users: "المستخدمون والموظفون",
     teachers: "المعلمون",
@@ -31,6 +32,7 @@ const copy = {
     toolbarNote: "Admin control center",
     logout: "Sign out",
     loggingOut: "Signing out...",
+    logoutErr: "Could not end session. Please retry.",
     dash: "Executive Dashboard",
     users: "Users & Staff",
     teachers: "Teachers",
@@ -47,16 +49,22 @@ export function AdminShell({ locale, theme, children }: { locale: Locale; theme:
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   async function handleLogout() {
     setSigningOut(true);
+    setLogoutError(null);
     try {
       await createBrowserSessionClient({ locale }).logout();
-    } catch {
-      // Redirect even if session is already expired so operator can re-authenticate cleanly.
+      router.push("/login");
+    } catch (e) {
+      if (e instanceof SessionError && e.status === 401) {
+        router.push("/login");
+      } else {
+        setLogoutError(c.logoutErr);
+      }
     } finally {
       setSigningOut(false);
-      router.push("/login");
     }
   }
 
@@ -95,6 +103,7 @@ export function AdminShell({ locale, theme, children }: { locale: Locale; theme:
           <button type="button" className="u-btn s sm" disabled={signingOut} onClick={() => void handleLogout()}>
             {signingOut ? c.loggingOut : c.logout}
           </button>
+          {logoutError && <span role="alert" className="u-help err">{logoutError}</span>}
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="u-admin-content">

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Alert, Button, Card, TextField, SelectField } from "@/components/ui/primitives";
 import { createMvpClient, type AdminRecord } from "@/lib/api/mvp-client";
 import type { Locale } from "@/lib/preferences/display";
@@ -78,13 +78,46 @@ export function AdminTeachersManager({ locale }: { locale: Locale }) {
   const [verifyErr, setVerifyErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const verifyDialogRef = useRef<HTMLDivElement>(null);
+  const verifyTriggerRef = useRef<HTMLElement | null>(null);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key === "Escape" && !busy) {
       if (modalOpen) setModalOpen(false);
       if (verifyDialog) setVerifyDialog(null);
+      return;
+    }
+    if (e.key === "Tab" && verifyDialog && verifyDialogRef.current) {
+      const focusable = Array.from(
+        verifyDialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])"),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
     }
   }, [modalOpen, verifyDialog, busy]);
+
+  useEffect(() => {
+    if (verifyDialog) {
+      verifyTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const timer = window.setTimeout(() => {
+        const input = verifyDialogRef.current?.querySelector<HTMLElement>("input:not([disabled]), button:not([disabled])");
+        input?.focus();
+      }, 0);
+      return () => {
+        window.clearTimeout(timer);
+        const target = verifyTriggerRef.current;
+        if (target && target.isConnected) target.focus();
+        else headingRef.current?.focus();
+      };
+    }
+    return undefined;
+  }, [verifyDialog]);
 
   useEffect(() => {
     if (modalOpen || verifyDialog) {
@@ -157,7 +190,7 @@ export function AdminTeachersManager({ locale }: { locale: Locale }) {
 
   return <section className="u-portal-stack" aria-labelledby="teachers-mgr-heading">
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
-      <h1 id="teachers-mgr-heading" className="u-h1">{c.heading}</h1>
+      <h1 id="teachers-mgr-heading" ref={headingRef} tabIndex={-1} className="u-h1">{c.heading}</h1>
       <Button variant="primary" onClick={() => { setEditingId(null); setUserId(""); setNameEn(""); setNameAr(""); setBioEn(""); setBioAr(""); setLanguages("ar, en"); setIsPublished(true); setReason(""); setModalOpen(true); }}>{c.createBtn}</Button>
     </div>
     <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "flex-end" }}>
@@ -199,7 +232,7 @@ export function AdminTeachersManager({ locale }: { locale: Locale }) {
       </Card>
     </div>}
 
-    {verifyDialog && <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
+    {verifyDialog && <div ref={verifyDialogRef} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
       <Card className="u-admin-modal" role="dialog" aria-modal="true" aria-labelledby="teacher-verify-modal-title">
         <h2 id="teacher-verify-modal-title" className="u-h2" style={{ marginBlockEnd: 8 }}>
           {verifyDialog.mode === "verify" ? c.verifyModalTitle : c.revokeModalTitle}

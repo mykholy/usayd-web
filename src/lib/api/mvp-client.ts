@@ -295,7 +295,12 @@ export function createMvpClient(opts: MvpClientOptions) {
   const qs = (p?: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(p ?? {})) if (v) u.set(k, v); return u.size ? `?${u}` : ""; };
   const adminMut = (method: "POST" | "PUT" | "PATCH", path: string, body: Dict, reason: string) => {
     const clean = reason.trim(); if (!clean) throw new MvpApiError("validation", msg[locale].rsn, 422);
-    return req(method, path, one((v) => rec(v) ? (v as AdminRecord) : null), { body, headers: { "X-Audit-Reason": clean } });
+    const isAscii = /^[\x20-\x7e]+$/.test(clean);
+    const payload = "reason" in body ? body : { ...body, reason: clean };
+    return req(method, path, one((v) => rec(v) ? (v as AdminRecord) : null), {
+      body: payload,
+      ...(isAscii ? { headers: { "X-Audit-Reason": clean } } : {}),
+    });
   };
 
   return {

@@ -13,7 +13,7 @@ test.describe("Admin Domain Modules E2E (USYD-592/596/600/604)", () => {
 
     // Mock 0.23.0 admin resource endpoints
     let verifiedAt: string | null = null;
-    await page.route("**/api/v1/admin/teachers*", async (r) => {
+    await page.route("**/api/v1/admin/teachers**", async (r) => {
       const req = r.request();
       if (req.method() === "POST" && req.url().endsWith("/verify")) {
         verifiedAt = "2027-01-02T03:00:00Z";
