@@ -5,6 +5,7 @@ import { LearnerReport, type LearnerReportState } from "@/components/journey/lea
 import { LessonDetailPanel, type LessonDetailState } from "@/components/journey/lesson-detail-panel";
 import { Alert, Button, Card, SelectField, StatusChip } from "@/components/ui/primitives";
 import { createIdempotencyKey, createMvpClient, safeHttpsUrl, type AvailableSlot, type LessonAttendance, type LessonJoin } from "@/lib/api/mvp-client";
+import { createStudentExtrasClient } from "@/lib/api/student-extras-client";
 import type { Locale } from "@/lib/preferences/display";
 import { formatLocalDateTime, resolveUserTimezone } from "@/lib/preferences/timezone";
 import { classifyPortalError, mapLearnerReportState, mapLessonDetailState, portalErrorMessage, toPanelKind } from "./portal-mappers";
@@ -22,14 +23,20 @@ export function LearnerLessonDetail({ lessonId, locale, timezone }: { lessonId: 
   const [fb, setFb] = useState<{ tone: "ok" | "warn" | "err" | "lock"; message: string } | null>(null);
   const reload = useCallback(() => { setDetail({ kind: "loading" }); setReport({ kind: "loading" }); setFb(null); setTick((k) => k + 1); }, []);
   useEffect(() => {
-    let active = true; const cl = createMvpClient({ locale });
+    let active = true; const cl = createMvpClient({ locale }); const ex = createStudentExtrasClient({ locale });
     const now = new Date(), to = new Date(now.getTime() + 14 * 86400000);
-    void Promise.allSettled([cl.listBookings(), cl.getLessonReport(lessonId), cl.getLessonAttendance(lessonId), cl.listAvailableSlots({ from: now.toISOString(), to: to.toISOString() }), cl.getPreferences()]).then(([br, rr, ar, sr, pr]) => {
+    void Promise.allSettled([ex.getLessonDetail(lessonId), cl.getLessonReport(lessonId), cl.getLessonAttendance(lessonId), cl.listAvailableSlots({ from: now.toISOString(), to: to.toISOString() }), cl.getPreferences()]).then(([dr, rr, ar, sr, pr]) => {
       if (!active) return;
       const tz = pr.status === "fulfilled" ? resolveUserTimezone(pr.value.timezone_id) : resolveUserTimezone(timezone);
       setUserTz(tz);
-      if (br.status === "fulfilled") { const b = br.value.data.find((x) => x.id === lessonId); setDetail(b ? mapLessonDetailState(b, null, locale, tz) : { kind: "empty" }); }
-      else { const k = toPanelKind(classifyPortalError(br.reason)); setDetail({ kind: k }); setFb({ tone: k === "denied" ? "lock" : "err", message: portalErrorMessage(locale, br.reason) }); }
+      if (dr.status === "fulfilled") {
+        const d = dr.value;
+        setDetail(mapLessonDetailState({ id: String(d.booking_id), learner_id: String(d.learner_id), teacher_id: String(d.teacher_id), slot_id: "", program_id: "", subscription_id: null, starts_at: d.starts_at, ends_at: d.ends_at, status: d.status, meeting_url: d.meeting_url }, null, locale, tz));
+      } else {
+        const k = classifyPortalError(dr.reason);
+        if (k === "notFound") { setDetail({ kind: "empty" }); }
+        else { const pk = toPanelKind(k); setDetail({ kind: pk }); setFb({ tone: pk === "denied" ? "lock" : "err", message: portalErrorMessage(locale, dr.reason) }); }
+      }
       if (rr.status === "fulfilled") setReport(mapLearnerReportState(rr.value, locale));
       else { const k = classifyPortalError(rr.reason); setReport({ kind: k === "notFound" ? "awaiting" : toPanelKind(k) }); }
       setAtt(ar.status === "fulfilled" ? ar.value : null);

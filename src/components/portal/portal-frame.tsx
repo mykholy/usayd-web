@@ -35,7 +35,7 @@ const notes = {
 export function PortalFrame({ locale, theme, role, currentPath, children }: { locale: Locale; theme: Theme; role: PortalRole; currentPath: string; children: ReactNode }) {
   return (
     <RoleShell locale={locale} role={role} links={nav(role, locale, currentPath)} toolbar={
-      <div className="u-portal-toolbar"><p className="u-portal-toolbar-meta">{notes[role][locale]}</p><PublicDisplaySettings locale={locale} theme={theme} /></div>
+      <div className="u-portal-toolbar" role="region" aria-label={notes[role][locale]}><p className="u-portal-toolbar-meta">{notes[role][locale]}</p><PublicDisplaySettings locale={locale} theme={theme} /></div>
     }>{children}</RoleShell>
   );
 }

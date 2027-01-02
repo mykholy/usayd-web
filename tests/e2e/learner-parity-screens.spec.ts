@@ -33,6 +33,7 @@ for (const locale of ["ar", "en"] as const) {
     await page.route("**/api/v1/subscriptions/1/credit-history", (r) => r.fulfill(ok({ data: credits })));
     await page.route("**/api/v1/payments/1", (r) => r.fulfill(ok({ data: payments[0] })));
     await page.route("**/api/v1/payments/1/receipt", (r) => r.fulfill(ok({ data: receipt })));
+    await page.route("**/api/v1/learning-plans", (r) => r.fulfill(ok({ data: [plan] })));
     await page.route("**/api/v1/learning-plans/1", async (r) => r.request().method() === "PUT" ? (planKey = await r.request().headerValue("idempotency-key"), r.fulfill(ok({ data: { ...plan, goals: "Updated goals" } }))) : r.fulfill(ok({ data: plan })));
 
     // Test profile page
