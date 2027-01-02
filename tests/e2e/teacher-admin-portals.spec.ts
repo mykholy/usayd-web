@@ -62,7 +62,7 @@ for (const locale of ["ar", "en"] as const) {
     expect(reportCalls.every((x) => /^usayd-/.test(x.key ?? ""))).toBe(true);
     await audit(page);
 
-    await page.goto("/admin");
+    await page.goto("/admin/settings");
     await expect(page.getByText("checkout_enabled").first()).toBeVisible();
     await expect(page.getByText("pending_jobs")).toBeVisible();
     // Mandatory reason blocks submission before confirmation.
@@ -103,14 +103,10 @@ test("teacher schedule hides classroom link on cancelled bookings and shows on c
   await expect(page.locator('a[href="/classroom/bk-canc"]')).toHaveCount(0);
 });
 
-test("admin operations tabs supports audit events explorer", async ({ page, context, baseURL }) => {
+test("admin audit events explorer works on /admin/audit", async ({ page, context, baseURL }) => {
   await seed(context, baseURL!, "en", "light");
-  await page.route("**/api/v1/admin/feature-flags", (r) => r.fulfill(ok({ data: [flag] })));
   await page.route("**/api/v1/admin/audit-events", (r) => r.fulfill(ok({ data: [{ id: "aud-1", action: "feature_flag.updated", subject_type: "FeatureFlag", subject_id: "checkout_enabled" }] })));
-  await page.route("**/api/v1/queue/metrics", (r) => r.fulfill(ok(metrics)));
-  await page.goto("/admin");
-  await expect(page.getByRole("tab", { name: "Audit logs" })).toBeVisible();
-  await page.getByRole("tab", { name: "Audit logs" }).click();
+  await page.goto("/admin/audit");
   await expect(page.getByText("feature_flag.updated")).toBeVisible();
   await audit(page);
 });
@@ -119,9 +115,8 @@ test("admin console fails closed on 403 access denied", async ({ page, context, 
   await seed(context, baseURL!, "en", "light");
   await page.route("**/api/v1/admin/feature-flags", (r) => r.fulfill(prob(403)));
   await page.route("**/api/v1/queue/metrics", (r) => r.fulfill(prob(403)));
-  await page.goto("/admin");
+  await page.goto("/admin/settings");
   await expect(page.getByText("Administrator access required")).toBeVisible();
   await expect(page.getByText("pending_jobs")).toHaveCount(0);
   await audit(page);
 });
-
