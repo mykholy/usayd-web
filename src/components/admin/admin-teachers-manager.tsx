@@ -98,7 +98,7 @@ export function AdminTeachersManager({ locale }: { locale: Locale }) {
 
   return <section className="u-portal-stack" aria-labelledby="teachers-mgr-heading">
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
-      <h2 id="teachers-mgr-heading" className="u-h2">{c.heading}</h2>
+      <h1 id="teachers-mgr-heading" className="u-h1">{c.heading}</h1>
       <Button variant="primary" onClick={() => { setEditingId(null); setUserId(""); setNameEn(""); setNameAr(""); setBioEn(""); setBioAr(""); setLanguages("ar, en"); setIsPublished(true); setReason(""); setModalOpen(true); }}>{c.createBtn}</Button>
     </div>
     <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "flex-end" }}>
@@ -114,7 +114,7 @@ export function AdminTeachersManager({ locale }: { locale: Locale }) {
 
     {modalOpen && <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
       <Card className="u-admin-modal" role="dialog" aria-modal="true" aria-labelledby="teacher-modal-title">
-        <h3 id="teacher-modal-title" className="u-h3" style={{ marginBlockEnd: 16 }}>{editingId ? c.modalTitleEdit : c.modalTitleCreate}</h3>
+        <h2 id="teacher-modal-title" className="u-h2" style={{ marginBlockEnd: 16 }}>{editingId ? c.modalTitleEdit : c.modalTitleCreate}</h2>
         <form onSubmit={handleSave} className="u-portal-stack">
           {!editingId && <TextField label={c.userIdLbl} type="number" value={userId} onChange={(e) => setUserId(e.target.value)} required />}
           <TextField label={c.nameEn} value={nameEn} onChange={(e) => setNameEn(e.target.value)} required />
@@ -138,7 +138,7 @@ export function AdminTeachersManager({ locale }: { locale: Locale }) {
     <div className="u-admin-tablebox">
       {loading ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.loading}</p> : !rows.length ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.empty}</p> : (
         <table className="u-admin-table">
-          <thead><tr><th>{c.tableHeaderName}</th><th>{c.tableHeaderBio}</th><th>{c.tableHeaderStatus}</th><th></th></tr></thead>
+          <thead><tr><th>{c.tableHeaderName}</th><th>{c.tableHeaderBio}</th><th>{c.tableHeaderStatus}</th><th>{locale === "ar" ? "الإجراءات" : "Actions"}</th></tr></thead>
           <tbody>
             {rows.map((r, i) => {
               const id = String(r.id ?? i);

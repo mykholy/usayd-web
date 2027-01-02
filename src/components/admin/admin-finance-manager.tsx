@@ -121,7 +121,7 @@ export function AdminFinanceManager({ locale }: { locale: Locale }) {
       <span aria-hidden="true" style={{ fontSize: "1.25rem" }}>ℹ️</span>
       <p style={{ margin: 0, fontWeight: 500 }}>{c.banner}</p>
     </div>
-    <h2 id="finance-mgr-heading" className="u-h2">{c.heading}</h2>
+    <h1 id="finance-mgr-heading" className="u-h1">{c.heading}</h1>
     <div className="u-portal-actions">
       <Button variant={subTab === "subscriptions" ? "primary" : "secondary"} onClick={() => handleSubTabSwitch("subscriptions")}>{c.subTab}</Button>
       <Button variant={subTab === "payments" ? "primary" : "secondary"} onClick={() => handleSubTabSwitch("payments")}>{c.payTab}</Button>
@@ -131,7 +131,7 @@ export function AdminFinanceManager({ locale }: { locale: Locale }) {
 
     {refundModalOpen && <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
       <Card className="u-admin-modal" role="dialog" aria-modal="true" aria-labelledby="refund-modal-title">
-        <h3 id="refund-modal-title" className="u-h3" style={{ marginBlockEnd: 16 }}>{c.modalRefundTitle}</h3>
+        <h2 id="refund-modal-title" className="u-h2" style={{ marginBlockEnd: 16 }}>{c.modalRefundTitle}</h2>
         <form onSubmit={handleRefundDecision} className="u-portal-stack">
           <SelectField label={c.decisionLbl} value={decision} onChange={(e) => setDecision(e.target.value as "approve" | "reject")}>
             <option value="approve">{c.approve}</option><option value="reject">{c.reject}</option>
@@ -147,7 +147,7 @@ export function AdminFinanceManager({ locale }: { locale: Locale }) {
 
     {subModalOpen && <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
       <Card className="u-admin-modal" role="dialog" aria-modal="true" aria-labelledby="sub-modal-title">
-        <h3 id="sub-modal-title" className="u-h3" style={{ marginBlockEnd: 16 }}>{c.modalSubTitle}</h3>
+        <h2 id="sub-modal-title" className="u-h2" style={{ marginBlockEnd: 16 }}>{c.modalSubTitle}</h2>
         <form onSubmit={handleSubUpdate} className="u-portal-stack">
           <SelectField label={c.statusLbl} value={subStatus} onChange={(e) => setSubStatus(e.target.value)}>
             <option value="active">{c.active}</option>
@@ -168,7 +168,7 @@ export function AdminFinanceManager({ locale }: { locale: Locale }) {
     <div className="u-admin-tablebox">
       {loading ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.loading}</p> : !rows.length ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.empty}</p> : (
         <table className="u-admin-table">
-          <thead><tr><th>{c.thId}</th><th>{c.thPrimary}</th><th>{c.thMeta}</th><th></th></tr></thead>
+          <thead><tr><th>{c.thId}</th><th>{c.thPrimary}</th><th>{c.thMeta}</th><th>{locale === "ar" ? "الإجراءات" : "Actions"}</th></tr></thead>
           <tbody>
             {rows.map((r, i) => {
               const id = String(r.id ?? i);

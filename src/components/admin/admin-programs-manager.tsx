@@ -137,7 +137,7 @@ export function AdminProgramsManager({ locale }: { locale: Locale }) {
 
   return <section className="u-portal-stack" aria-labelledby="prog-mgr-heading">
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
-      <h2 id="prog-mgr-heading" className="u-h2">{c.heading}</h2>
+      <h1 id="prog-mgr-heading" className="u-h1">{c.heading}</h1>
       <Button variant="primary" onClick={() => {
         setEditingId(null);
         setTitleEn(""); setTitleAr(""); setSlug(""); setSummaryEn(""); setSummaryAr(""); setDescEn(""); setDescAr("");
@@ -154,7 +154,7 @@ export function AdminProgramsManager({ locale }: { locale: Locale }) {
 
     {modalOpen && <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 16 }}>
       <Card className="u-admin-modal" role="dialog" aria-modal="true" aria-labelledby="prog-plan-modal-title">
-        <h3 id="prog-plan-modal-title" className="u-h3" style={{ marginBlockEnd: 16 }}>{subTab === "programs" ? c.modalProgTitle : c.modalPlanTitle}</h3>
+        <h2 id="prog-plan-modal-title" className="u-h2" style={{ marginBlockEnd: 16 }}>{subTab === "programs" ? c.modalProgTitle : c.modalPlanTitle}</h2>
         <form onSubmit={handleSave} className="u-portal-stack">
           <TextField label={c.titleEn} value={titleEn} onChange={(e) => setTitleEn(e.target.value)} required />
           <TextField label={c.titleAr} value={titleAr} onChange={(e) => setTitleAr(e.target.value)} required />
@@ -193,7 +193,7 @@ export function AdminProgramsManager({ locale }: { locale: Locale }) {
     <div className="u-admin-tablebox">
       {loading ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.loading}</p> : !rows.length ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.empty}</p> : (
         <table className="u-admin-table">
-          <thead><tr><th>{c.tableTitle}</th><th>{c.tableSec}</th><th>{c.tableStatus}</th><th></th></tr></thead>
+          <thead><tr><th>{c.tableTitle}</th><th>{c.tableSec}</th><th>{c.tableStatus}</th><th>{locale === "ar" ? "الإجراءات" : "Actions"}</th></tr></thead>
           <tbody>
             {rows.map((r, i) => {
               const id = String(r.id ?? i);

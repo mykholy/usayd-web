@@ -41,7 +41,7 @@ export function AdminBookingsManager({ locale }: { locale: Locale }) {
   }, [locale, search, status]);
 
   return <section className="u-portal-stack" aria-labelledby="bookings-mgr-heading">
-    <h2 id="bookings-mgr-heading" className="u-h2">{c.heading}</h2>
+    <h1 id="bookings-mgr-heading" className="u-h1">{c.heading}</h1>
     <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "flex-end" }}>
       <div style={{ flex: 2, minWidth: 240 }}><TextField label={c.searchLbl} value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       <div style={{ flex: 1, minWidth: 160 }}>
