@@ -1,0 +1,11 @@
+{
+  "producer": "mykholy/usayd-api",
+  "commit": "7eb947b4c79e7422560b25d99d609d8c5a132776",
+  "blob": "d45b91ab20d64ea420e47fbc8ca94b4e031ea994",
+  "version": "0.23.0",
+  "sha256": "aedb46490eebe48ab42b815b450d1b53b246b24df6d8fd9450634355bc8e31c2",
+  "operation_count": 92,
+  "previous_pinned_version": "0.22.0",
+  "classification": "verified producer main SHA256 pin; full OpenAPI 0.23.0 artifact stored in usayd-api docs/api/implemented.openapi.json (not a signed release or production approval)",
+  "notes": "adds admin teacher verification & revocation workflow (POST /api/v1/admin/teachers/{teacherId}/verify and /revoke-verification) on top of 0.22.0."
+}

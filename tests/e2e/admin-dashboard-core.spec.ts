@@ -17,7 +17,7 @@ test("admin dashboard core navigation, executive summary, users, audit, and sett
   ]);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
 
-  await page.route("**/api/v1/admin/summary", (r) => r.fulfill(ok({
+  await page.route("**/api/v1/admin/kpis*", (r) => r.fulfill(ok({
     generated_at: "2027-01-01T00:00:00Z",
     users: { total: 140, active: 95, suspended: 2, by_role: { learner: 120, teacher: 15, academic: 1, support: 1, finance: 1, admin: 2 } },
     teachers: { total: 15, published: 12 },

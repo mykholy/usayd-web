@@ -295,7 +295,12 @@ export function createMvpClient(opts: MvpClientOptions) {
   const qs = (p?: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(p ?? {})) if (v) u.set(k, v); return u.size ? `?${u}` : ""; };
   const adminMut = (method: "POST" | "PUT" | "PATCH", path: string, body: Dict, reason: string) => {
     const clean = reason.trim(); if (!clean) throw new MvpApiError("validation", msg[locale].rsn, 422);
-    return req(method, path, one((v) => rec(v) ? (v as AdminRecord) : null), { body, headers: { "X-Audit-Reason": clean } });
+    const isAscii = /^[\x20-\x7e]+$/.test(clean);
+    const payload = "reason" in body ? body : { ...body, reason: clean };
+    return req(method, path, one((v) => rec(v) ? (v as AdminRecord) : null), {
+      body: payload,
+      ...(isAscii ? { headers: { "X-Audit-Reason": clean } } : {}),
+    });
   };
 
   return {
@@ -338,10 +343,15 @@ export function createMvpClient(opts: MvpClientOptions) {
     updateAdminPricingPlan: (id: string, body: Dict, reason: string) => adminMut("PUT", `/api/v1/admin/pricing-plans/${seg(id)}`, body, reason),
     createAdminTeacher: (body: Dict, reason: string) => adminMut("POST", "/api/v1/admin/teachers", body, reason),
     updateAdminTeacher: (id: string, body: Dict, reason: string) => adminMut("PUT", `/api/v1/admin/teachers/${seg(id)}`, body, reason),
+    verifyAdminTeacher: (id: string, reason: string) => adminMut("POST", `/api/v1/admin/teachers/${seg(id)}/verify`, { reason }, reason),
+    revokeAdminTeacherVerification: (id: string, reason: string) => adminMut("POST", `/api/v1/admin/teachers/${seg(id)}/revoke-verification`, { reason }, reason),
     listFeatureFlags: () => req("GET", "/api/v1/admin/feature-flags", many(parseFl)),
     updateFeatureFlag: (fk: string, i: UpdateFeatureFlagInput) => { const reason = i.reason.trim(); if (!reason) throw new MvpApiError("validation", msg[locale].rsn, 422); return req("PUT", `/api/v1/admin/feature-flags/${seg(fk)}`, one(parseFl), { body: { enabled: i.enabled, reason }, fields: ["enabled", "reason"] }); },
     getQueueMetrics: () => req("GET", "/api/v1/queue/metrics", (p) => rec(p) ? p : null),
     getAdminSummary: () => req("GET", "/api/v1/admin/summary", (p) => rec(p) ? p : null),
+    getAdminKpis: (q?: { scope?: string; from?: string; to?: string; market_code?: string }) => req("GET", `/api/v1/admin/kpis${qs(q)}`, (p) => rec(p) ? p : null),
+    getPayment: (id: string) => req("GET", `/api/v1/payments/${seg(id)}`, one((v) => rec(v) ? (v as AdminRecord) : null)),
+    createSignedStorageUrl: (body: { path: string; method?: "GET" | "PUT"; content_type?: string; ttl_seconds?: number }) => req("POST", "/api/v1/storage/signed-url", one((v) => rec(v) ? v : null), { body }),
     getAdminRoles: () => req("GET", "/api/v1/admin/roles", many((v) => rec(v) ? (v as AdminRecord) : null)),
     updateAdminUser: (id: string, body: Dict, reason: string) => adminMut("PATCH", `/api/v1/admin/users/${seg(id)}`, body, reason),
     updateAdminSubscription: (id: string, body: Dict, reason: string) => adminMut("PATCH", `/api/v1/admin/subscriptions/${seg(id)}`, body, reason),
