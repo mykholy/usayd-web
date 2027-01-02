@@ -51,7 +51,7 @@ export function AdminBookingsManager({ locale }: { locale: Locale }) {
       </div>
     </div>
     {err && <Alert tone="err" title={err} icon="!" />}
-    <div className="u-admin-tablebox">
+    <div className="u-admin-tablebox" tabIndex={0} role="region" aria-label={c.heading}>
       {loading ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.loading}</p> : !rows.length ? <p className="u-bs u-muted" style={{ padding: 20 }}>{c.empty}</p> : (
         <table className="u-admin-table">
           <thead><tr><th>{c.thId}</th><th>{c.thParties}</th><th>{c.thStatus}</th><th>{c.thStarts}</th></tr></thead>
