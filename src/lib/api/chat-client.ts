@@ -466,6 +466,20 @@ export function createChatClient(opts: ChatClientOptions) {
   };
 
   return {
+    createConversation(assignmentId: number, idempotencyKey: string) {
+      assertIdempotencyKey(idempotencyKey);
+      return req(
+        "POST",
+        "/api/v1/conversations",
+        (p) => (rec(p) ? parseChatConversation(p.data, errText[locale].participant) : null),
+        {
+          body: { assignment_id: assignmentId },
+          key: idempotencyKey,
+          fields: ["assignment_id"],
+        },
+      );
+    },
+
     listConversations(q?: { filter?: ChatFilter; search?: string; cursor?: string; limit?: number }) {
       const u = new URLSearchParams();
       if (q?.filter && q.filter !== "all") u.set("filter", q.filter);

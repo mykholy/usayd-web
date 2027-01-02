@@ -1,7 +1,9 @@
 import Link from "next/link";
+import {headers} from "next/headers";
 import {PublicShell} from "@/components/layout/shells";
 import {TrackArt} from "@/components/publication/track-art";
 import {plannedPrograms} from "@/lib/publication/planned-programs";
+import {isStagingLoginEnabled} from "@/lib/publication/staging-auth";
 import {Card,Button} from "@/components/ui/primitives";
 import {messages} from "@/lib/preferences/display";
 import {readDisplayPreferences} from "@/lib/preferences/server";
@@ -41,16 +43,32 @@ const copy={
 
 export default async function Home(){
  const {locale,theme}=await readDisplayPreferences();
+ const headerList = await headers();
+ const host = headerList.get("host") ?? "";
+ const stagingAuthEnabled = isStagingLoginEnabled(process.env, host);
  const text=messages[locale],content=copy[locale];
- return <PublicShell locale={locale} mainClassName="prelaunch-home" links={[{href:"/",label:locale==="ar"?"الرئيسية":"Home",current:true},{href:"/programs",label:locale==="ar"?"البرامج":"Programs"}]}>
+ return <PublicShell locale={locale} mainClassName="prelaunch-home" links={[
+  {href:"/",label:locale==="ar"?"الرئيسية":"Home",current:true},
+  {href:"/programs",label:locale==="ar"?"البرامج":"Programs"},
+  ...(stagingAuthEnabled ? [
+   {href:"/login",label:locale==="ar"?"تسجيل الدخول":"Sign in"},
+   {href:"/register",label:locale==="ar"?"إنشاء حساب":"Register"},
+  ] : []),
+ ]}>
   <section className="prelaunch-hero" aria-labelledby="academy-title">
    <div className="prelaunch-intro">
     <p className="prelaunch-eyebrow">{content.eyebrow}</p>
     <h1 id="academy-title" className="u-h1">{text.title}</h1>
     <p className="prelaunch-headline">{content.headline}</p>
     <p className="u-b">{content.description}</p>
-    <div className="prelaunch-hero-actions"><Link href="/programs" className="u-btn a lg">{locale==="ar"?"استكشف المسارات المخطط لها":"Explore planned tracks"}</Link></div>
-    <p className="prelaunch-status">{text.closed}</p>
+    <div className="prelaunch-hero-actions">
+     <Link href="/programs" className="u-btn a lg">{locale==="ar"?"استكشف المسارات المخطط لها":"Explore planned tracks"}</Link>
+     {stagingAuthEnabled && <>
+      <Link href="/login" className="u-btn p lg">{locale==="ar"?"تسجيل الدخول":"Sign in"}</Link>
+      <Link href="/register" className="u-btn s lg">{locale==="ar"?"إنشاء حساب جديد":"Create account"}</Link>
+     </>}
+    </div>
+    <p className="prelaunch-status">{stagingAuthEnabled ? (locale==="ar"?"وضع التحقق (Staging) مفعّل — التسجيل وتسجيل الدخول متاحان للاختبار.":"Staging verification mode — registration and sign-in are open for testing.") : text.closed}</p>
    </div>
    <svg className="prelaunch-art" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
     <path d="M28 300V150a132 132 0 0 1 264 0v150" fill="#17363B" stroke="#E8B04B" strokeWidth="2"/>
@@ -81,7 +99,15 @@ export default async function Home(){
    <div className="prelaunch-faq">{content.questions.map(([question,answer])=><details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
   </section>
   <section className="prelaunch-final" aria-label={locale==="ar"?"حالة الدخول":"Sign-in availability"}>
-   <p className="u-b">{content.note}</p><Link href="/login" className="u-btn s">{locale==="ar"?"تسجيل الدخول — غير متاح حاليًا":"Sign in — currently unavailable"}</Link>
+   <p className="u-b">{stagingAuthEnabled ? (locale==="ar"?"يمكنك الدخول أو إنشاء حساب للاختبار على بيئة Staging.":"Sign in or create an account to test on staging.") : content.note}</p>
+   {stagingAuthEnabled ? (
+    <div style={{display:"flex",gap:12,flexWrap:"wrap",justifyContent:"center"}}>
+     <Link href="/login" className="u-btn p">{locale==="ar"?"تسجيل الدخول":"Sign in"}</Link>
+     <Link href="/register" className="u-btn s">{locale==="ar"?"إنشاء حساب جديد":"Create account"}</Link>
+    </div>
+   ) : (
+    <Link href="/login" className="u-btn s">{locale==="ar"?"تسجيل الدخول — غير متاح حاليًا":"Sign in — currently unavailable"}</Link>
+   )}
   </section>
  </PublicShell>;
 }

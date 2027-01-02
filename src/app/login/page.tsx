@@ -54,6 +54,10 @@ export default async function LoginPage(){
        {locale==="ar" ? "وضع المعاينة والتحقق (Staging QA Login مفعّل)" : "Staging QA Login mode is active."}
       </div>
       <BrowserLoginForm locale={locale} />
+      <div style={{display:"flex",gap:12,flexWrap:"wrap",justifyContent:"space-between",paddingTop:8,borderTop:"1px solid var(--line)"}}>
+       <Link href="/register" className="u-btn s">{locale==="ar" ? "إنشاء حساب جديد" : "Create account"}</Link>
+       <Link href="/forgot-password" className="u-btn s">{locale==="ar" ? "نسيت كلمة المرور؟" : "Forgot password?"}</Link>
+      </div>
      </div>
     ) : (
      <>

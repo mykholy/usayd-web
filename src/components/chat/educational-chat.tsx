@@ -71,6 +71,8 @@ export function EducationalChat({
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
   const [busySend, setBusySend] = useState(false);
   const [busyPref, setBusyPref] = useState(false);
+  const [newAssignmentId, setNewAssignmentId] = useState("");
+  const [busyCreate, setBusyCreate] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: "ok" | "warn" | "err"; message: string } | null>(null);
 
   const isOffline = useSyncExternalStore(
@@ -426,6 +428,44 @@ export function EducationalChat({
                   </button>
                 ))}
               </div>
+              <form
+                style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "flex-end" }}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const parsedId = Number(newAssignmentId.trim());
+                  if (!Number.isInteger(parsedId) || parsedId < 1 || busyCreate) return;
+                  setBusyCreate(true);
+                  setFeedback(null);
+                  try {
+                    const key = `conv-${parsedId}-${Date.now()}`;
+                    const conv = await createChatClient({ locale }).createConversation(parsedId, key);
+                    setNewAssignmentId("");
+                    setInbox((cur) => cur.kind === "ready"
+                      ? { kind: "ready", conversations: [conv, ...cur.conversations.filter((item) => item.id !== conv.id)] }
+                      : { kind: "ready", conversations: [conv] });
+                    setSelectedId(conv.id);
+                  } catch (err: unknown) {
+                    const msg = err instanceof ChatApiError ? err.message : (locale === "ar" ? "تعذر بدء المحادثة." : "Unable to start conversation.");
+                    setFeedback({ tone: "err", message: msg });
+                  } finally {
+                    setBusyCreate(false);
+                  }
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  <TextField
+                    label={locale === "ar" ? "رقم الحجز" : "Assignment ID"}
+                    placeholder="1"
+                    type="number"
+                    min={1}
+                    value={newAssignmentId}
+                    onChange={(e) => setNewAssignmentId(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" variant="secondary" busy={busyCreate} disabled={!newAssignmentId.trim()}>
+                  {locale === "ar" ? "بدء" : "Start"}
+                </Button>
+              </form>
             </div>
 
             {inbox.conversations.length === 0 ? (
